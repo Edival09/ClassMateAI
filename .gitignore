@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+.backup-*.tgz
+mac/.build/
+mac/build.noindex/
+mac/dist.noindex/
+*.log
+.env

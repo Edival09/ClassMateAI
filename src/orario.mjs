@@ -1,0 +1,72 @@
+// Orario settimanale della classe proiettato sui prossimi giorni di scuola,
+// con le verifiche e SOLO i cambi di orario (ingressi/uscite modificati) delle circolari dello stesso giorno. Gli orari di inizio delle ore
+// non sono noti: mostriamo solo "1a ora, 2a ora, ...".
+// L'orario lo inserisce lo studente al primo avvio (e lo puo' modificare): sta nell'archivio, tabella meta.
+import { nomeBreve } from './materie.mjs';
+
+export function leggiOrario(db) {
+  try { const v = db.prepare("SELECT value FROM meta WHERE key='orario'").get()?.value; return v ? JSON.parse(v) : null; } catch { return null; }
+}
+
+/** Materie scelte dallo studente per ogni ora (nomi brevi come in DidUP): giorni 1-6 = lunedi'-sabato. */
+export function materieDisponibili(db) {
+  const nomi = db.prepare("SELECT raw FROM items WHERE entity='materie' AND deleted_at IS NULL").all().map((r) => nomeBreve(JSON.parse(r.raw).materia));
+  return [...new Set(nomi)].sort((a, b) => a.localeCompare(b, 'it'));
+}
+
+export function salvaOrario(db, giorni, ammesse = materieDisponibili(db)) {
+  const out = {}, materie = {};
+  for (let g = 1; g <= 6; g++) {
+    const ore = giorni?.[g] ?? giorni?.[String(g)];
+    if (!Array.isArray(ore) || !ore.length) continue;
+    if (ore.length > 12) throw new Error('Troppe ore in un giorno (massimo 12).');
+    for (const m of ore) if (!ammesse.includes(m)) throw new Error(`Materia non valida: ${String(m).slice(0, 40)}`);
+    out[g] = ore;
+    for (const m of ore) materie[m] = { nome: m, alias: [norm(m)] };
+  }
+  if (!Object.keys(out).length) throw new Error('Inserisci almeno un giorno con le sue ore.');
+  db.prepare("INSERT INTO meta(key,value) VALUES('orario',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({ giorni: out, materie }));
+}
+
+/** Giorni dell'orario come liste di nomi, per la modifica nella pagina (le voci non riconoscibili restano vuote). */
+export function giorniModificabili(orario, ammesse) {
+  const out = {};
+  for (const [g, ore] of Object.entries(orario?.giorni ?? {})) out[g] = ore.map((k) => { const n = orario.materie?.[k]?.nome; return ammesse.includes(n) ? n : ''; });
+  return out;
+}
+
+const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const norm = (s) => String(s ?? '').toLowerCase().replace(/ - liceo$/, '').trim();
+
+// Giorni senza lezione (le domeniche non hanno ore nell'orario). Natale e Pasqua: calendario Toscana 2026/27.
+const FESTE = ['11-01', '12-08', '04-25', '05-01', '06-02'];
+const VACANZE = [['2026-12-24', '2027-01-06'], ['2027-03-25', '2027-03-30']];
+const festivo = (d, voci) => FESTE.includes(d.slice(5)) || VACANZE.some(([da, a]) => d >= da && d <= a)
+  || voci.some((v) => v.tipo === 'circolare' && !v.ora && /^scuola chiusa/i.test(v.titolo));
+
+/** diario = risultato di buildDiario (per verifiche ed eventi con orario). */
+export function buildOrario({ oggi, diario, giorni = 12, orario, classe = null }) {
+  if (!orario) return { classe, configurato: false, giorni: [], nota: 'Orario non ancora inserito.' };
+  const voci = new Map((diario?.giorni ?? []).map((g) => [g.data, g.voci]));
+  const out = [];
+  for (let i = 0, d = oggi; out.length < giorni && i < 60; i++, d = add(d, 1)) {
+    const wd = new Date(d + 'T12:00:00Z').getUTCDay();   // 0 = domenica
+    const slots = orario.giorni[String(wd)];
+    const del = voci.get(d) ?? [];
+    if (!slots || festivo(d, del)) continue;
+    const verifiche = del.filter((v) => v.tipo === 'verifica');
+    const ore = slots.map((k, idx) => {
+      const m = orario.materie[k];
+      const verifica = verifiche.some((v) => v.materia && m.alias.includes(norm(v.materia)));
+      return { ora: idx + 1, codice: k, nome: m.nome, doppia: k.includes('/'), verifica };
+    });
+    out.push({
+      data: d,
+      ore,
+      // trovata = la materia della verifica compare nell'orario di quel giorno (altrimenti la mostriamo comunque)
+      verifiche: verifiche.map((v) => ({ titolo: v.titolo, materia: v.materia, modalita: v.modalita, trovata: slots.some((k) => v.materia && orario.materie[k].alias.includes(norm(v.materia))) })),
+      eventi: del.filter((v) => v.tipo === 'circolare' && v.cambio_orario).map((v) => ({ ora: v.ora ?? null, titolo: v.titolo, certezza: v.certezza })),
+    });
+  }
+  return { classe: classe ?? orario.classe ?? null, configurato: true, giorni: out, nota: 'Gli orari di inizio delle ore non sono inseriti: si vedono solo 1a ora, 2a ora, ...' };
+}

@@ -1,0 +1,11 @@
+#!/bin/zsh
+# Avvia l'interfaccia web di ClassMate dal progetto e la apre nel browser (resta attiva finche' non premi Ctrl+C).
+cd "${0:A:h}/.." || exit 1
+PORT="${CLASSMATE_PORT:-4747}"
+if curl -s -o /dev/null "http://localhost:$PORT/"; then
+  echo "Gia' in esecuzione su http://localhost:$PORT"; open "http://localhost:$PORT/"; exit 0
+fi
+NODE="$(command -v node)"
+[ -x "$NODE" ] || NODE=/Applications/ClassMate.app/Contents/Resources/bin/node
+( sleep 1; open "http://localhost:$PORT/" ) &
+exec "$NODE" src/web.mjs

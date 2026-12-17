@@ -1,0 +1,14 @@
+#!/bin/zsh
+# Assistente scolastico da terminale: Claude Code (abbonamento, nessun costo API) + dati di DidUP.
+#   classmate                     -> conversazione interattiva
+#   classmate "che compiti ho?"   -> una domanda, risposta e basta
+# Usa la stessa cartella di lavoro dell'app (~/.classmate-ai/assistente), rigenerata a ogni avvio di ClassMate.
+BASE="$HOME/Library/Application Support/Claude/claude-code"
+CLAUDE="$(command -v claude)"
+[ -x "$CLAUDE" ] || CLAUDE="$(ls -d "$BASE"/*/*/claude.app/Contents/MacOS/claude 2>/dev/null | sort -V | tail -1)"
+[ -x "$CLAUDE" ] || { echo "Claude Code non trovato (apri l'app Claude almeno una volta)." >&2; exit 1; }
+DIR="${CLASSMATE_HOME:-$HOME/.classmate-ai}/assistente"
+[ -f "$DIR/.mcp.json" ] || { echo "Apri ClassMate almeno una volta: prepara la cartella dell'assistente." >&2; exit 1; }
+cd "$DIR" || exit 1
+OPTS=(--mcp-config .mcp.json --strict-mcp-config --allowedTools "mcp__classmate-ai__*")
+if [ $# -gt 0 ]; then exec "$CLAUDE" -p "$*" "${OPTS[@]}"; else exec "$CLAUDE" "${OPTS[@]}"; fi
