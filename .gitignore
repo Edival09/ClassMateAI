@@ -6,3 +6,4 @@ mac/build.noindex/
 mac/dist.noindex/
 *.log
 .env
+webapp/dist/
