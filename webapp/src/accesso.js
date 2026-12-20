@@ -52,12 +52,16 @@ export function apriPortale() {
 
 /** Il codice del segnalibro, legato all'indirizzo di questa web app. */
 export function segnalibro(indirizzo = location.origin + location.pathname) {
-  const js = `(function(){try{var k=Object.keys(sessionStorage).filter(function(x){return x.indexOf('FAM.user')===0})[0];` +
-    `if(location.hostname!=='www.portaleargo.it'||!k){alert('ClassMate: apri DidUP (www.portaleargo.it/famiglia), entra e poi premi di nuovo questo segnalibro.');return}` +
-    `var u=JSON.parse(sessionStorage.getItem(k));if(!u||!u.access_token){alert('ClassMate: accesso a DidUP non ancora completato.');return}` +
-    `var d=btoa(JSON.stringify({t:u.access_token,e:u.expires_at})),U=${JSON.stringify(indirizzo)};` +
-    `if(window.opener&&!window.opener.closed){try{window.opener.postMessage({classmate:d},new URL(U).origin);window.close();return}catch(e){}}` +
-    `location.href=U+'#accesso='+encodeURIComponent(d)}catch(e){alert('ClassMate: '+e.message)}})()`;
+  // Funziona uguale su iPhone, Android e computer: legge il token del portale e lo passa a ClassMate.
+  // Se ClassMate ha aperto la scheda (postMessage) si richiude da solo; altrimenti torna a ClassMate con il token
+  // nella parte dopo # dell'indirizzo (che non arriva a nessun server).
+  const js = `(function(){try{` +
+    `if(location.hostname.indexOf('portaleargo.it')<0){alert('ClassMate: apri prima DidUP (www.portaleargo.it/famiglia), entra, poi premi questo segnalibro.');return}` +
+    `var t=null,e=0;Object.keys(sessionStorage).forEach(function(x){if(x.indexOf('FAM.user')<0)return;try{var u=JSON.parse(sessionStorage.getItem(x));if(u&&u.access_token&&(u.expires_at||0)>e){t=u.access_token;e=u.expires_at||0}}catch(_){}});` +
+    `if(!t){alert('ClassMate: accesso a DidUP non ancora completato. Entra in DidUP e riprova.');return}` +
+    `var d=btoa(JSON.stringify({t:t,e:e})),U=${JSON.stringify(indirizzo)};` +
+    `if(window.opener&&!window.opener.closed){try{window.opener.postMessage({classmate:d},new URL(U).origin);window.close();return}catch(_){}}` +
+    `location.href=U+'#accesso='+encodeURIComponent(d)}catch(err){alert('ClassMate: '+err.message)}})()`;
   return 'javascript:' + js;
 }
 
