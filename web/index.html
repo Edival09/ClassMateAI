@@ -1861,6 +1861,7 @@ function renderSetup(){
 /* ---- versione web: accesso con il segnalibro, funzioni IA, installazione ---- */
 async function accediWeb(){
   CMWeb.apriPortale();
+  if(DISPOSITIVO!=='pc')return;
   const msg='Si è aperta DidUP in un’altra scheda. Entra e, quando vedi la tua pagina, premi il segnalibro “ClassMate”: torni qui e i dati si scaricano da soli.';
   if(MOSTRA_SETUP){SETUP_MSG=msg;renderSetup()}else{banner=el('div',{class:'banner warn'},el('span',{},el('span',{class:'spin'}),msg));renderMain()}
   try{await CMWeb.attendiAccesso()}catch(e){banner=null;SETUP_MSG=null;if(MOSTRA_SETUP)renderSetup();else renderMain();toast('Accesso non completato: riprova quando vuoi.');return}
@@ -1890,11 +1891,12 @@ function schedaCollega(S,sb,scade,btn){
     el('details',{class:'meta'},el('summary',{},'Rifai il segnalibro'),...passiSegnalibro(sb)),
   ]:[
     el('div',{class:'meta'},'DidUP non può rimandarti qui da solo: lo fa un segnalibro. Lo crei una volta sola.'),
+    navigator.standalone&&el('div',{class:'meta bad'},'Stai usando l’app dalla schermata Home, che non ha i segnalibri: per ora fai il collegamento in Safari.'),
     sotto('A. Crea il segnalibro “ClassMate”',...passiSegnalibro(sb)),
-    sotto('B. Apri DidUP ed entra',el('div',{class:'meta'},'Con SPID, CIE o credenziali Argo (spunta “Ricordami”).'),el('div',{class:'sact'},btn('Apri DidUP',accediWeb,true))),
+    sotto('B. Apri DidUP ed entra',el('div',{class:'meta'},'Con SPID, CIE o credenziali Argo (spunta “Ricordami”).'+(DISPOSITIVO==='pc'?'':' Si apre in questa stessa scheda.')),el('div',{class:'sact'},btn('Apri DidUP',accediWeb,true))),
     sotto('C. Usa il segnalibro',el('div',{class:'meta'},'Quando vedi la tua pagina di DidUP, '+G.usa+'. Torni qui e i dati si scaricano da soli.')),
   ];
-  return el('div',{class:'card step'},el('div',{class:'sbadge'+(ok?' ok':'')},ok?'✓':'1'),el('div',{class:'sbody'},el('b',{},'Collega DidUP'),...corpo));
+  return el('div',{class:'card step'},el('div',{class:'sbadge'+(ok?' ok':'')},ok?'✓':'1'),el('div',{class:'sbody'},el('b',{},'Collega DidUP'),...corpo.filter(Boolean)));
 }
 function schedaIa(S,btn){
   const ia=CMWeb.leggiIa(),F=CMWeb.FORNITORI,gemini=ia.fornitore==='gemini';
@@ -1958,7 +1960,7 @@ function renderSetupWeb(){
     passo(3,'Orario settimanale',S.orario?.impostato,S.orario?.impostato?'Impostato: lo trovi in “Orari”.':'Serve per la pagina Orari (dopo aver scaricato i dati).',
       !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;go('orari');load()},false,!S.didup.collegato)),
     schedaIa(S,btn),
-    passo(5,'Installa come app (facoltativo)',matchMedia('(display-mode: standalone)').matches,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home”. Android: menu ⋮ › “Installa app”. Si apre a schermo intero e funziona anche senza rete con i dati salvati. Su iPhone l’app installata ha dati suoi, separati da quelli di Safari.'),
+    passo(5,'Installa come app (facoltativo)',matchMedia('(display-mode: standalone)').matches,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home”. Android: menu ⋮ › “Installa app”. Si apre a schermo intero e funziona anche senza rete con i dati salvati. Su iPhone l’app installata non ha i segnalibri e non condivide i dati con Safari: per ora lì non si può collegare DidUP.'),
     cardAspetto(),
     el('div',{class:'card'},el('b',{},'I tuoi dati'),el('div',{class:'meta'},'Archivio salvato solo in questo browser. Puoi scaricarne una copia o cancellare tutto (archivio, accesso, chiave IA).'),
       el('div',{class:'sact'},btn('Scarica una copia',()=>CMWeb.scaricaArchivio()),btn('Esci e cancella tutto',async()=>{if(!confirm('Cancello tutti i dati di ClassMate da questo dispositivo?'))return;await CMWeb.cancellaTutto();location.reload()}))),

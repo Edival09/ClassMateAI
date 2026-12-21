@@ -45,9 +45,14 @@ export function ascoltaSegnalibro() {
   }
 }
 
-/** Apre DidUP in una nuova scheda: dopo il login, il segnalibro rimanda qui il token. */
+/**
+ * Apre DidUP: dopo il login, il segnalibro rimanda qui il token. Sul computer in una nuova scheda; sul telefono nella
+ * stessa (su iPhone la nuova scheda non si apriva) e il segnalibro riporta comunque a ClassMate.
+ */
 export function apriPortale() {
-  return window.open(PORTALE, 'classmate-didup');
+  const telefono = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (telefono) location.assign(PORTALE);
+  else window.open(PORTALE, 'classmate-didup');
 }
 
 /** Il codice del segnalibro, legato all'indirizzo di questa web app. */

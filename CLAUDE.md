@@ -33,6 +33,8 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - Corretti il 21/12: pagine vuote dopo lo scaricamento; modello Gemini ritirato (ora `gemini-flash-lite-latest`, con
   riserve); scheda del segnalibro e scheda IA rifatte in passi. Provate con risposte finte su computer e telefono Android
   simulato; le istruzioni per iPhone non sono provate su un iPhone.
+- Su iPhone (21/12, riferito da chi prova): il segnalibro si crea, ma "Apri DidUP" non apriva nessuna scheda. Ora sul
+  telefono DidUP si apre nella stessa scheda (provato con un telefono Android simulato, **non ancora su iPhone**).
 - **Aperto: su iPhone non funziona** (segnalato il 21/12, causa non accertata). Ipotesi: l'app aggiunta alla schermata Home
   ha memoria separata da Safari, quindi il segnalibro consegna l'accesso alla copia sbagliata. Possibile rimedio: il
   segnalibro mostra un codice e in ClassMate c'è "Incolla accesso". Prima chiedere se la si apre da Safari o dall'icona.
@@ -46,3 +48,4 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - 20/12: web app e segnalibro su `dev`.
 - 21/12: repository pubblico, Pages attivo, primo sito online. Creato questo file.
 - 21/12: primo accesso vero da computer; corrette pagine vuote, IA (404) e passi del segnalibro.
+- 21/12: su telefono "Apri DidUP" usa la stessa scheda; avviso per l'app dalla schermata Home.
