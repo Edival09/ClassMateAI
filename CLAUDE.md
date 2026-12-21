@@ -29,14 +29,20 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - Solo funzioni vere e provate: se una cosa non è verificata, scrivilo.
 
 ## Stato (21/12/2026)
-- Sito online: verificato il caricamento in un browser che simula un iPhone. Accesso vero a DidUP **non ancora riuscito**.
+- Da computer il giro completo funziona con un accesso vero (CIE): segnalibro, scaricamento dei dati, link di un allegato.
+- Corretti il 21/12: pagine vuote dopo lo scaricamento; modello Gemini ritirato (ora `gemini-flash-lite-latest`, con
+  riserve); scheda del segnalibro e scheda IA rifatte in passi. Provate con risposte finte su computer e telefono Android
+  simulato; le istruzioni per iPhone non sono provate su un iPhone.
 - **Aperto: su iPhone non funziona** (segnalato il 21/12, causa non accertata). Ipotesi: l'app aggiunta alla schermata Home
   ha memoria separata da Safari, quindi il segnalibro consegna l'accesso alla copia sbagliata. Possibile rimedio: il
   segnalibro mostra un codice e in ClassMate c'è "Incolla accesso". Prima chiedere se la si apre da Safari o dall'icona.
-- Da decidere: l'AI predefinita del web è Gemini gratuito, che può usare i dati per migliorare i prodotti Google.
+- Da decidere: l'AI predefinita del web è Gemini gratuito. Dai termini di Google (letti il 21/12): servono 18 anni; nel
+  SEE i dati non sono usati per migliorare i prodotti anche sul piano gratuito, ma per le app offerte a utenti del SEE
+  chiedono i servizi a pagamento.
 - Sul web mancano: PDF delle circolari, dettatura Whisper, rinnovo automatico dell'accesso.
 
 ## Diario di lavoro
 - 17/12: caricata la versione Mac su `main`.
 - 20/12: web app e segnalibro su `dev`.
 - 21/12: repository pubblico, Pages attivo, primo sito online. Creato questo file.
+- 21/12: primo accesso vero da computer; corrette pagine vuote, IA (404) e passi del segnalibro.

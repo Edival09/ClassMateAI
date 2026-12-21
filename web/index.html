@@ -126,6 +126,8 @@ h1{font:760 clamp(26px,2.6vw,34px)/1.1 var(--font-d);margin:0;letter-spacing:-.0
 .sbadge.ok{background:var(--good-soft);color:var(--good)}
 .sbody{display:flex;flex-direction:column;gap:6px;min-width:0}
 .sact{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.sotto{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.sbody ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .meta.bad{color:var(--bad)}
 .banner{border-radius:14px;padding:12px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;animation:entra .3s var(--ease) both}
 .banner.warn{border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
@@ -1478,7 +1480,7 @@ const SUB={home:()=>fmtDay(D.oggi),diario:()=>'Giorno per giorno: scorri di lato
 function renderNav(){
   const scuola=D?.studente?[D.studente.classe,D.studente.scuola].filter(Boolean).join(' · '):'';
   $('#nav').replaceChildren(el('div',{class:'brand'},el('i',{},'C'),el('span',{},'ClassMate')),
-    ...SECTIONS.map(([id,l])=>el('button',{class:'tab','aria-current':SECTION===id&&!MOSTRA_SETUP?'page':null,title:l,onclick:()=>{if(MOSTRA_SETUP){MOSTRA_SETUP=false;clearInterval(SETUP_TIMER)}go(id)}},svg(ICON[id]),el('span',{class:'lbl'},l))),
+    ...SECTIONS.map(([id,l])=>el('button',{class:'tab','aria-current':SECTION===id&&!MOSTRA_SETUP?'page':null,title:l,onclick:()=>{const usciva=MOSTRA_SETUP;if(usciva){MOSTRA_SETUP=false;clearInterval(SETUP_TIMER)}go(id);if(usciva)load()}},svg(ICON[id]),el('span',{class:'lbl'},l))),
     el('div',{class:'spacer'}),
     el('button',{class:'tab cfg','aria-current':MOSTRA_SETUP?'page':null,onclick:apriSetup,title:'Configurazione: controlla e completa'},svg(ICON.cfg),el('span',{class:'lbl'},'Configurazione')),
     el('div',{class:'school'},scuola));
@@ -1820,7 +1822,7 @@ async function azioneSetup(az){try{await api('/api/setup/'+az,{method:'POST',bod
 async function apriSetup(){MOSTRA_SETUP=true;await leggiSetup();render();ciclo()}
 function chiudiSetup(){MOSTRA_SETUP=false;clearInterval(SETUP_TIMER);render();window.scrollTo(0,0);load()}
 async function accediDidup(){DIDUP_APERTO=true;SETUP_MSG='Si è aperta una finestra del browser: entra con SPID o CIE e spunta “Ricordami”. Quando vedi la pagina di DidUP, premi “Scarica i dati”.';renderSetup();try{await api('/api/login',{method:'POST',body:'{}'})}catch(e){SETUP_MSG=e.message;renderSetup()}}
-async function scaricaDati(){SETUP_MSG='Scarico i dati da DidUP: può servire qualche minuto…';renderSetup();try{const r=await (await api('/api/sync',{method:'POST',body:'{}'})).json();SETUP_MSG=r.ok?null:(r.needLogin?'Il login non risulta completato: premi “Accedi a DidUP” e riprova.':'Non riuscito: '+r.error)}catch(e){SETUP_MSG=e.message}await leggiSetup();renderSetup()}
+async function scaricaDati(){SETUP_MSG='Scarico i dati da DidUP: può servire qualche minuto…';renderSetup();try{const r=await (await api('/api/sync',{method:'POST',body:'{}'})).json();SETUP_MSG=r.ok?null:(r.needLogin?'Il login non risulta completato: premi “Accedi a DidUP” e riprova.':'Non riuscito: '+r.error)}catch(e){SETUP_MSG=e.message}await load();await leggiSetup();renderSetup()}
 function passo(n,titolo,ok,dett,...azioni){return el('div',{class:'card step'},el('div',{class:'sbadge'+(ok?' ok':'')},ok?'✓':String(n)),el('div',{class:'sbody'},el('b',{},titolo),el('div',{class:'meta'},dett),...azioni.filter(Boolean).length?[el('div',{class:'sact'},...azioni)]:[]))}
 function lavoro(nome){const l=SETUP?.lavori?.[nome];if(!l)return null;return el('div',{class:'meta'+(l.stato==='errore'?' bad':'')},l.stato==='in corso'?el('span',{class:'spin'}):null,' ',l.msg,l.stato==='in corso'&&l.percento!=null?` ${l.percento}%`:'')}
 function cardAspetto(){
@@ -1850,7 +1852,7 @@ function renderSetup(){
     passo(5,'Dettatura vocale (facoltativa)',S.dettatura.pronta,S.dettatura.pronta?'Pronta: l’audio resta su questo Mac.':'Per dettare le domande serve il modello vocale (574 MB, una volta sola). Puoi farlo anche dopo.',
       !S.dettatura.modello&&btn('Scarica il modello vocale',()=>azioneSetup('modello-scarica'),false,occ('modello-scarica')),lavoro('modello-scarica')),
     passo(6,'Orario settimanale',S.orario?.impostato,S.orario?.impostato?'Impostato: lo trovi in “Orari”.':'Serve per la pagina Orari (puoi farlo dopo aver scaricato i dati da DidUP).',
-      !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;clearInterval(SETUP_TIMER);go('orari');if(!D)load()},false,!S.didup.collegato)),
+      !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;clearInterval(SETUP_TIMER);go('orari');load()},false,!S.didup.collegato)),
     passo(7,'Accesso a DidUP sempre attivo (facoltativo)',S.rinnovo?.attivo,S.rinnovo?.attivo?'Attivo: ogni 6 ore macOS rinnova in silenzio l’accesso (non scarica dati). Se scade, ti avvisa con una notifica.':'Se vuoi, macOS rinnova l’accesso ogni 6 ore in silenzio, senza scaricare dati, anche con ClassMate chiuso (il Mac deve essere acceso). Così in genere non devi rifare SPID/CIE.',
       S.rinnovo?.attivo?btn('Disattiva',()=>azioneSetup('rinnovo-disattiva')):btn('Attiva il rinnovo automatico',()=>azioneSetup('rinnovo-attiva'),false,!S.didup.collegato)),
     cardAspetto(),
@@ -1859,13 +1861,81 @@ function renderSetup(){
 /* ---- versione web: accesso con il segnalibro, funzioni IA, installazione ---- */
 async function accediWeb(){
   CMWeb.apriPortale();
-  const msg='Si è aperta DidUP in un’altra scheda: entra con SPID, CIE o le credenziali Argo, poi premi il segnalibro “ClassMate”. Poi torna qui: i dati si scaricano da soli.';
+  const msg='Si è aperta DidUP in un’altra scheda. Entra e, quando vedi la tua pagina, premi il segnalibro “ClassMate”: torni qui e i dati si scaricano da soli.';
   if(MOSTRA_SETUP){SETUP_MSG=msg;renderSetup()}else{banner=el('div',{class:'banner warn'},el('span',{},el('span',{class:'spin'}),msg));renderMain()}
   try{await CMWeb.attendiAccesso()}catch(e){banner=null;SETUP_MSG=null;if(MOSTRA_SETUP)renderSetup();else renderMain();toast('Accesso non completato: riprova quando vuoi.');return}
   banner=null;SETUP_MSG=null;try{window.focus()}catch{}
   if(MOSTRA_SETUP)await scaricaDati();else doSync();
 }
-const IA_DETTAGLI={aperto:false};
+const IA_UI={dettagli:false,cambiaChiave:false,esito:null};
+const DISPOSITIVO=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/.test(navigator.userAgent)?'android':'pc';
+const SEGNALIBRO={
+  ios:{nome:'iPhone e iPad (Safari)',crea:['Tocca “Copia il codice” qui sotto.','Tocca Condividi › “Aggiungi segnalibro” e salvalo col nome ClassMate.','Apri i Segnalibri › Modifica › ClassMate: cancella l’indirizzo, incolla il codice e salva.'],usa:'apri i Segnalibri e tocca “ClassMate”'},
+  android:{nome:'Android (Chrome)',crea:['Tocca “Copia il codice” qui sotto.','Apri il menu ⋮ e tocca ☆ per salvare questa pagina tra i preferiti.','Modifica il preferito: come nome ClassMate, come indirizzo incolla il codice.'],usa:'tocca la barra degli indirizzi, scrivi “ClassMate” e scegli il preferito (non la ricerca)'},
+  pc:{nome:'Computer',crea:['Mostra la barra dei preferiti con Ctrl+Maiusc+B (su Mac ⌘+Maiusc+B).','Trascina il pulsante “ClassMate” qui sotto dentro quella barra.'],usa:'clicca “ClassMate” nella barra dei preferiti'},
+};
+function passiSegnalibro(sb){
+  const G=SEGNALIBRO[DISPOSITIVO];
+  const copia=el('button',{class:'btn'+(DISPOSITIVO==='pc'?'':' primary'),type:'button',onclick:()=>copiaTesto(sb,'Codice copiato: incollalo come indirizzo del segnalibro.')},'Copia il codice');
+  const trascina=DISPOSITIVO==='pc'&&el('a',{class:'btn primary',href:sb,onclick:(e)=>{e.preventDefault();toast('Non cliccarlo: trascinalo nella barra dei preferiti.')},title:'Trascina nella barra dei preferiti'},'ClassMate');
+  return [el('ol',{class:'meta'},G.crea.map(t=>el('li',{},t))),el('div',{class:'sact'},...[trascina,copia].filter(Boolean)),
+    el('details',{class:'meta'},el('summary',{},'Uso un altro dispositivo'),...Object.entries(SEGNALIBRO).filter(([k])=>k!==DISPOSITIVO).map(([,g])=>el('p',{},el('b',{},g.nome+': '),g.crea.join(' ').replaceAll(' qui sotto',''))))];
+}
+function schedaCollega(S,sb,scade,btn){
+  const G=SEGNALIBRO[DISPOSITIVO],ok=S.didup.collegato;
+  const sotto=(titolo,...figli)=>el('div',{class:'sotto'},el('b',{},titolo),...figli);
+  const corpo=ok?[
+    el('div',{class:'meta'},(S.didup.accesso?'Collegato'+(scade?', accesso valido fino alle '+scade.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'.':'L’accesso è scaduto.')+' Per rinnovarlo apri DidUP, entra e '+G.usa+'.'),
+    el('div',{class:'sact'},btn('Rinnova l’accesso',accediWeb,!S.didup.accesso)),
+    el('details',{class:'meta'},el('summary',{},'Rifai il segnalibro'),...passiSegnalibro(sb)),
+  ]:[
+    el('div',{class:'meta'},'DidUP non può rimandarti qui da solo: lo fa un segnalibro. Lo crei una volta sola.'),
+    sotto('A. Crea il segnalibro “ClassMate”',...passiSegnalibro(sb)),
+    sotto('B. Apri DidUP ed entra',el('div',{class:'meta'},'Con SPID, CIE o credenziali Argo (spunta “Ricordami”).'),el('div',{class:'sact'},btn('Apri DidUP',accediWeb,true))),
+    sotto('C. Usa il segnalibro',el('div',{class:'meta'},'Quando vedi la tua pagina di DidUP, '+G.usa+'. Torni qui e i dati si scaricano da soli.')),
+  ];
+  return el('div',{class:'card step'},el('div',{class:'sbadge'+(ok?' ok':'')},ok?'✓':'1'),el('div',{class:'sbody'},el('b',{},'Collega DidUP'),...corpo));
+}
+function schedaIa(S,btn){
+  const ia=CMWeb.leggiIa(),F=CMWeb.FORNITORI,gemini=ia.fornitore==='gemini';
+  const aggiorna=(c)=>{CMWeb.salvaIa(c);return leggiSetup().then(()=>{renderSetup();load()})};
+  const stile='padding:8px 10px;border-radius:10px;border:1px solid var(--edge-2);background:var(--glass-3);color:inherit;font:inherit;min-width:0';
+  const campo=(etichetta,input)=>el('label',{style:'display:flex;flex-direction:column;gap:4px;margin-top:8px'},el('span',{class:'meta'},etichetta),input);
+  const prova=async()=>{
+    IA_UI.esito={testo:'Provo la chiave…'};renderSetup();
+    try{
+      if(!CMWeb.leggiIa().modello){let l=await CMWeb.elencoModelli();if(CMWeb.leggiIa().fornitore==='openrouter')l=l.filter(x=>x.endsWith(':free'));if(l.length)CMWeb.salvaIa({modello:l[0]})}
+      await CMWeb.provaIa();IA_UI.esito={testo:'Funziona. I compiti si riscrivono al prossimo “Aggiorna”.'};
+    }catch(e){IA_UI.esito={testo:e.message,errore:true}}
+    await aggiorna({});
+  };
+  const corpo=[el('div',{class:'meta'},'Facoltative: riscrivono i compiti in modo uniforme e rispondono alle domande nella chat. I testi dei compiti e le tue domande vanno a un servizio esterno, con una tua chiave che resta su questo dispositivo.')];
+  if(!ia.attiva)corpo.push(el('div',{class:'sact'},btn('Attiva le funzioni IA',()=>aggiorna({attiva:true}),true)));
+  else{
+    if(!ia.chiave||IA_UI.cambiaChiave){
+      const chiave=el('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:'Incolla qui la chiave',style:stile});
+      const salva=()=>{const v=chiave.value.trim();if(!v){chiave.focus();return}CMWeb.salvaIa({chiave:v});IA_UI.cambiaChiave=false;prova()};
+      chiave.addEventListener('keydown',e=>{if(e.key==='Enter')salva()});
+      corpo.push(
+        el('div',{class:'sotto'},el('b',{},'A. Crea la chiave gratuita'),
+          el('div',{class:'meta'},gemini?'Si apre Google AI Studio: entra col tuo account Google, crea una chiave API e copiala. Google chiede di avere almeno 18 anni.':'Apri il sito del servizio, crea una chiave e copiala.'),
+          F[ia.fornitore].chiave?el('div',{class:'sact'},el('a',{class:'btn',href:F[ia.fornitore].chiave,target:'_blank',rel:'noopener'},'Apri la pagina delle chiavi')):null),
+        el('div',{class:'sotto'},el('b',{},'B. Incollala qui'),chiave,el('div',{class:'sact'},btn('Salva e prova',salva,true))));
+    }else corpo.push(el('div',{class:'meta'},'Chiave salvata ('+F[ia.fornitore].nome+').'),el('div',{class:'sact'},btn('Prova',prova),btn('Cambia chiave',()=>{IA_UI.cambiaChiave=true;IA_UI.esito=null;renderSetup()})));
+    if(IA_UI.esito)corpo.push(el('div',{class:'meta'+(IA_UI.esito.errore?' bad':'')},IA_UI.esito.testo));
+    const scelta=el('select',{style:stile,onchange:(e)=>{IA_UI.esito=null;aggiorna({fornitore:e.target.value})}},Object.entries(F).map(([k,f])=>el('option',{value:k,selected:ia.fornitore===k||null},f.nome)));
+    const elenco=el('datalist',{id:'cm-modelli'});
+    const modello=el('input',{value:ia.modello,list:'cm-modelli',placeholder:'nome del modello',style:stile,onchange:(e)=>aggiorna({modello:e.target.value.trim()})});
+    const base=el('input',{value:ia.base,placeholder:'https://…/v1',style:stile,onchange:(e)=>aggiorna({base:e.target.value.trim()})});
+    const note=el('div',{class:'meta'});
+    const det=el('details',{class:'meta',open:IA_UI.dettagli||null},el('summary',{},'Servizio e modello (avanzate)'),campo('Servizio',scelta),campo('Modello',modello),elenco,
+      ia.fornitore==='altro'?campo('Indirizzo del servizio',base):null,
+      el('div',{class:'sact'},btn('Scegli il modello',async()=>{note.textContent='Leggo i modelli…';try{let l=await CMWeb.elencoModelli();if(ia.fornitore==='openrouter')l=l.filter(x=>x.endsWith(':free'));elenco.replaceChildren(...l.map(x=>el('option',{value:x})));note.textContent=l.length+' modelli: tocca il campo “Modello” per sceglierne uno.';modello.value='';modello.focus()}catch(e){note.textContent=e.message}},false,!ia.chiave)),note);
+    det.addEventListener('toggle',()=>{IA_UI.dettagli=det.open});
+    corpo.push(det,el('div',{class:'sact'},btn('Spegni le funzioni IA',()=>{IA_UI.esito=null;aggiorna({attiva:false})})));
+  }
+  return el('div',{class:'card step'},el('div',{class:'sbadge'+(S.ia.pronta?' ok':'')},S.ia.pronta?'✓':'4'),el('div',{class:'sbody'},el('b',{},'Funzioni IA'),...corpo));
+}
 function copiaTesto(t,ok){
   (navigator.clipboard?.writeText(t)??Promise.reject()).then(()=>toast(ok)).catch(()=>{
     const d=el('dialog',{class:'chiedi'}),ta=el('textarea',{readonly:true,style:'width:100%;min-height:120px;font:12px ui-monospace,monospace'},t);
@@ -1879,48 +1949,16 @@ function renderSetupWeb(){
   const btn=(t,f,primary,dis)=>el('button',{class:'btn'+(primary?' primary':''),type:'button',onclick:f,disabled:dis||null},t);
   const sb=CMWeb.segnalibro();
   const scade=S.didup.scade?new Date(S.didup.scade):null;
-  const ia=CMWeb.leggiIa(),F=CMWeb.FORNITORI;
-  const aggiornaIa=(c)=>{CMWeb.salvaIa(c);leggiSetup().then(()=>{renderSetup();load()})};
-  const campo=(etichetta,input)=>el('label',{class:'riga',style:'display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:8px'},el('span',{class:'meta'},etichetta),input);
-  const stileInput='padding:8px 10px;border-radius:10px;border:1px solid var(--edge-2);background:var(--glass-3);color:inherit;font:inherit;min-width:0';
-  const sceltaFornitore=el('select',{style:stileInput,onchange:(e)=>aggiornaIa({fornitore:e.target.value})},Object.entries(F).map(([k,f])=>el('option',{value:k,selected:ia.fornitore===k||null},f.nome)));
-  const chiave=el('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:ia.chiave?'••••••••  (salvata)':'Incolla qui la chiave',style:stileInput,onchange:(e)=>{if(e.target.value.trim())aggiornaIa({chiave:e.target.value.trim()})}});
-  const elenco=el('datalist',{id:'cm-modelli'});
-  const modello=el('input',{value:ia.modello,list:'cm-modelli',placeholder:'nome del modello',style:stileInput,onchange:(e)=>aggiornaIa({modello:e.target.value.trim()})});
-  const base=el('input',{value:ia.base,placeholder:'https://…/v1',style:stileInput,onchange:(e)=>aggiornaIa({base:e.target.value.trim()})});
-  const esitoIa=el('div',{class:'meta'});
-  const iaCard=el('div',{class:'card step'},el('div',{class:'sbadge'+(S.ia.pronta?' ok':'')},S.ia.pronta?'✓':'5'),el('div',{class:'sbody'},
-    el('b',{},'Funzioni IA (facoltative)'),
-    el('div',{class:'meta'},'Riscrivono in modo uniforme i compiti dei docenti e rispondono alle domande nella chat. Usano un servizio esterno con una tua chiave gratuita: i testi dei compiti e le tue domande vengono inviati a quel servizio, la chiave resta su questo dispositivo.'),
-    el('div',{class:'sact'},btn(ia.attiva?'Spegni le funzioni IA':'Accendi le funzioni IA',()=>aggiornaIa({attiva:!ia.attiva}),!ia.attiva)),
-    ia.attiva?el('div',{},
-      campo('Servizio',sceltaFornitore),
-      F[ia.fornitore].chiave?el('div',{class:'meta',style:'margin-top:6px'},'Chiave gratuita: ',el('a',{href:F[ia.fornitore].chiave,target:'_blank',rel:'noopener'},new URL(F[ia.fornitore].chiave).hostname)):null,
-      campo('Chiave',chiave),
-      campo('Modello',modello),elenco,
-      ia.fornitore==='altro'?campo('Indirizzo del servizio',base):null,
-      el('div',{class:'sact'},
-        btn('Scegli il modello',async()=>{esitoIa.textContent='Leggo i modelli…';try{let l=await CMWeb.elencoModelli();if(ia.fornitore==='openrouter')l=l.filter(x=>x.endsWith(':free'));elenco.replaceChildren(...l.map(x=>el('option',{value:x})));esitoIa.textContent=l.length+' modelli: tocca il campo “Modello” per sceglierne uno.';modello.value='';modello.focus()}catch(e){esitoIa.textContent=e.message}},false,!ia.chiave),
-        btn('Prova',async()=>{esitoIa.textContent='Provo…';try{esitoIa.textContent='Funziona. Risposta: '+(await CMWeb.provaIa())}catch(e){esitoIa.textContent=e.message}},true,!S.ia.pronta)),
-      esitoIa):null));
   m.replaceChildren(...[
     el('div',{class:'top'},el('div',{},el('h1',{},'Configurazione'),el('div',{class:'sub'},'I tuoi dati restano su questo dispositivo: nessun server di ClassMate, nessuna password salvata.'))),
     SETUP_MSG?el('div',{class:'banner info'},SETUP_MSG):null,
-    passo(1,'Il segnalibro “ClassMate”',!!S.didup.collegato,'Serve una volta sola. Il login lo fai sul sito ufficiale di DidUP; il segnalibro passa a ClassMate l’accesso di quella scheda.',
-      el('a',{class:'btn primary',href:sb,onclick:(e)=>{e.preventDefault();toast('Trascinalo nella barra dei preferiti (su telefono usa “Copia il codice”).')},title:'Trascina nella barra dei preferiti'},'ClassMate'),
-      btn('Copia il codice',()=>copiaTesto(sb,'Codice copiato: incollalo come indirizzo di un nuovo segnalibro.')),
-      el('details',{class:'meta',style:'flex-basis:100%'},el('summary',{},'Come si fa sul telefono'),
-        el('p',{},el('b',{},'iPhone (Safari): '),'premi “Copia il codice”. Aggiungi un segnalibro a questa pagina (Condividi › Aggiungi segnalibro), chiamalo “ClassMate”. Poi apri i Segnalibri › Modifica › tocca “ClassMate” e al posto dell’indirizzo incolla il codice.'),
-        el('p',{},el('b',{},'Android (Chrome): '),'premi “Copia il codice”. Aggiungi questa pagina ai preferiti (☆), poi modifica il preferito: nome “ClassMate”, indirizzo il codice copiato. Per usarlo, su DidUP scrivi “ClassMate” nella barra degli indirizzi e scegli il preferito.'),
-        el('p',{},el('b',{},'Computer: '),'trascina il pulsante “ClassMate” nella barra dei preferiti.'))),
-    passo(2,'Accesso a DidUP',S.didup.accesso,S.didup.accesso?('Attivo'+(scade?' fino alle '+scade.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'. Quando scade, rientri in DidUP e premi di nuovo il segnalibro (con “Ricordami” di solito basta un tocco).'):'Apri DidUP, entra con SPID, CIE o credenziali Argo (spunta “Ricordami”), poi premi il segnalibro.',
-      btn(S.didup.accesso?'Rinnova l’accesso':'Accedi a DidUP',accediWeb,!S.didup.accesso)),
-    passo(3,'Scarica i dati',S.didup.collegato,S.didup.collegato?'Dati scaricati e salvati su questo dispositivo.':'Scarica voti, compiti, comunicazioni e documenti da DidUP.',
+    schedaCollega(S,sb,scade,btn),
+    passo(2,'Scarica i dati',S.didup.collegato,S.didup.collegato?'Dati scaricati e salvati su questo dispositivo.':'Scarica voti, compiti, comunicazioni e documenti da DidUP.',
       btn('Scarica i dati',scaricaDati,S.didup.accesso&&!S.didup.collegato,!S.didup.accesso)),
-    passo(4,'Orario settimanale',S.orario?.impostato,S.orario?.impostato?'Impostato: lo trovi in “Orari”.':'Serve per la pagina Orari (dopo aver scaricato i dati).',
-      !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;go('orari');if(!D)load()},false,!S.didup.collegato)),
-    iaCard,
-    passo(6,'Installa come app (facoltativo)',matchMedia('(display-mode: standalone)').matches,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home”. Android: menu ⋮ › “Installa app”. Si apre a schermo intero e funziona anche senza rete con i dati salvati. Su iPhone l’app installata ha dati suoi, separati da quelli di Safari.'),
+    passo(3,'Orario settimanale',S.orario?.impostato,S.orario?.impostato?'Impostato: lo trovi in “Orari”.':'Serve per la pagina Orari (dopo aver scaricato i dati).',
+      !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;go('orari');load()},false,!S.didup.collegato)),
+    schedaIa(S,btn),
+    passo(5,'Installa come app (facoltativo)',matchMedia('(display-mode: standalone)').matches,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home”. Android: menu ⋮ › “Installa app”. Si apre a schermo intero e funziona anche senza rete con i dati salvati. Su iPhone l’app installata ha dati suoi, separati da quelli di Safari.'),
     cardAspetto(),
     el('div',{class:'card'},el('b',{},'I tuoi dati'),el('div',{class:'meta'},'Archivio salvato solo in questo browser. Puoi scaricarne una copia o cancellare tutto (archivio, accesso, chiave IA).'),
       el('div',{class:'sact'},btn('Scarica una copia',()=>CMWeb.scaricaArchivio()),btn('Esci e cancella tutto',async()=>{if(!confirm('Cancello tutti i dati di ClassMate da questo dispositivo?'))return;await CMWeb.cancellaTutto();location.reload()}))),
