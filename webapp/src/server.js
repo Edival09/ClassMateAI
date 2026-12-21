@@ -3,7 +3,7 @@
 import { openDb } from '../../src/db.mjs';
 import { oggi } from '../../src/config.mjs';
 import { buildDiario } from '../../src/diario.mjs';
-import { buildOrario, leggiOrario, salvaOrario, materieDisponibili, giorniModificabili } from '../../src/orario.mjs';
+import { buildOrario, leggiOrario, salvaOrario, materieDisponibili, giorniModificabili, docentiPerMateria } from '../../src/orario.mjs';
 import { leggiStudente, descrizione } from '../../src/studente.mjs';
 import { leggiSessione } from '../../src/sessione.mjs';
 import { nomeBreve } from '../../src/materie.mjs';
@@ -65,7 +65,7 @@ function dati() {
     },
     diario,
     orario: buildOrario({ oggi: T, diario, orario: leggiOrario(db), classe: leggiStudente(db)?.classe }),
-    orario_modifica: (() => { const ammesse = materieDisponibili(db); return { materie: ammesse, giorni: giorniModificabili(leggiOrario(db), ammesse) }; })(),
+    orario_modifica: (() => { const ammesse = materieDisponibili(db); return { materie: ammesse, giorni: giorniModificabili(leggiOrario(db), ammesse), docenti: docentiPerMateria(db) }; })(),
     allegati: allegatiDocenti(db),
     appunti: meta('appunti') ?? '',
     funzioni: { trascrizione: false, ia: iaPronta() },

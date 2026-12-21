@@ -35,9 +35,14 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
   simulato; le istruzioni per iPhone non sono provate su un iPhone.
 - Su iPhone (21/12, riferito da chi prova): il segnalibro si crea, ma "Apri DidUP" non apriva nessuna scheda. Ora sul
   telefono DidUP si apre nella stessa scheda (provato con un telefono Android simulato, **non ancora su iPhone**).
-- **Aperto: su iPhone non funziona** (segnalato il 21/12, causa non accertata). Ipotesi: l'app aggiunta alla schermata Home
-  ha memoria separata da Safari, quindi il segnalibro consegna l'accesso alla copia sbagliata. Possibile rimedio: il
-  segnalibro mostra un codice e in ClassMate c'è "Incolla accesso". Prima chiedere se la si apre da Safari o dall'icona.
+- **Su iPhone il collegamento funziona in Safari** (riferito da chi prova il 21/12). A schermo intero dalla schermata Home
+  no: non ci sono i segnalibri e i dati sono separati. Indicazione in app: aggiungere l'icona spegnendo "Apri come app
+  web" (iOS 26), così apre Safari. **Non ancora provata su iPhone.**
+- Accesso permanente: dalla sola pagina web non si può. `auth.portaleargo.it/oauth2/token` non dà intestazioni CORS al
+  nostro indirizzo nella risposta vera (provato con un token inventato), quindi il rinnovo non è leggibile. Servirebbe
+  un programma esterno (app nativa o Comandi Rapidi), con un token permanente sul telefono: non fatto.
+- Dal 21/12: colori e docente per materia (salvati sul dispositivo), Configurazione raggiungibile anche dal telefono.
+- Da fare: su telefono le pagine sono lunghe da scorrere (segnalato il 21/12).
 - Da decidere: l'AI predefinita del web è Gemini gratuito. Dai termini di Google (letti il 21/12): servono 18 anni; nel
   SEE i dati non sono usati per migliorare i prodotti anche sul piano gratuito, ma per le app offerte a utenti del SEE
   chiedono i servizi a pagamento.
@@ -49,3 +54,4 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - 21/12: repository pubblico, Pages attivo, primo sito online. Creato questo file.
 - 21/12: primo accesso vero da computer; corrette pagine vuote, IA (404) e passi del segnalibro.
 - 21/12: su telefono "Apri DidUP" usa la stessa scheda; avviso per l'app dalla schermata Home.
+- 21/12: corretto il pulsante dell'orario coperto dalla barra; colori e docenti; icona sulla Home che apre Safari.

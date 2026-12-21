@@ -126,6 +126,7 @@ h1{font:760 clamp(26px,2.6vw,34px)/1.1 var(--font-d);margin:0;letter-spacing:-.0
 .sbadge.ok{background:var(--good-soft);color:var(--good)}
 .sbody{display:flex;flex-direction:column;gap:6px;min-width:0}
 .sact{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn.solo-tel{display:none}
 .sotto{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
 .sbody ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .meta.bad{color:var(--bad)}
@@ -293,6 +294,11 @@ a.src:hover{filter:brightness(.95)}
 .col.prossimo .colnum{color:var(--accent)}
 .etichetta-prossimo{margin-left:auto;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:4px 11px}
 .ora-nome{font-weight:700;line-height:1.2}
+.ora-prof{font-weight:500;font-size:12px;color:var(--muted)}
+.mat-riga{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mat-riga input[type=color]{flex:none;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.mat-campi{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mat-campi input{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;font-size:16px}
 .ora-row .vbadge{background:var(--verifica);color:var(--surface)}
 .ev{border-radius:12px;padding:7px 10px 7px 14px;color:var(--text);font-weight:650;font-size:13.5px}
 .ev b{color:var(--circolare);font-variant-numeric:tabular-nums}
@@ -426,9 +432,10 @@ main{container:main / inline-size}
   .brand,nav .spacer,nav .school,nav .tab.cfg{display:none!important}
   .app nav button.tab{flex:1;flex-direction:column;gap:2px;justify-content:center;padding:6px 4px;font-size:11.5px;width:auto}
   .app nav .lbl{display:block!important}
-  main{padding:16px 14px 100px}
-  main.fill{height:calc(100dvh - 64px);padding:14px 14px 6px}
+  main{padding:16px 14px calc(100px + env(safe-area-inset-bottom))}
+  main.fill{height:calc(100dvh - 64px - env(safe-area-inset-bottom));padding:14px 14px 6px}
   main.fill .sub{display:none}
+  .btn.solo-tel{display:inline-flex}
   main.fill h1{font-size:26px}
   .board{margin:0 -14px;padding:4px 14px 10px;scroll-padding:0 14px}
   .chat-on .chat{width:100vw;border-left:0}
@@ -777,7 +784,12 @@ const TITLES={home:'Home',diario:'Diario',orari:'Orari',voti:'Valutazioni',alleg
 
 /* colore e icona di ogni materia, uguali in tutta l'app (l'ordine conta: "Disegno e storia dell'arte" e' arte, non storia) */
 const MATERIE=[[/civic/,'#d98a2b','#2e1a00','🏛️'],[/ingles/,'#2c55c9','#fff','🇬🇧'],[/matem|fisic/,'#d63a34','#fff','📐'],[/motori/,'#f6bfd3','#5e1c37','🏃'],[/religi/,'#747c88','#fff','🕊️'],[/informat/,'#d3d7dd','#2b313a','💻'],[/arte|disegno/,'#8e52c4','#fff','🎨'],[/filosof|stori/,'#f5c518','#3d2e00','🏛️'],[/italian|lettere|letterat/,'#4fb3e8','#06283c','📖'],[/chimic|biolog|scienze/,'#2f9e5b','#fff','🧪']];
-const matInfo=(n)=>{const x=String(n??'').toLowerCase(),m=MATERIE.find(r=>r[0].test(x));return m?{b:m[1],i:m[2],e:m[3]}:{b:'#8b929c',i:'#fff',e:'📘'}};
+// colore e docente scelti dallo studente: restano su questo dispositivo
+let MIE_MATERIE={};try{MIE_MATERIE=JSON.parse(localStorage.getItem('cm-materie')||'{}')||{}}catch{}
+const chiaveMat=(n)=>String(n??'').toLowerCase().trim();
+const inchiostro=(hex)=>{const n=parseInt(hex.slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255)>150?'#1d232b':'#fff'};
+const coloreBase=(n)=>{const x=chiaveMat(n),m=MATERIE.find(r=>r[0].test(x));return m?{b:m[1],i:m[2],e:m[3]}:{b:'#8b929c',i:'#fff',e:'📘'}};
+const matInfo=(n)=>{const base=coloreBase(n),mio=MIE_MATERIE[chiaveMat(n)]?.colore;return /^#[0-9a-f]{6}$/i.test(mio??'')?{...base,b:mio,i:inchiostro(mio)}:base};
 const matStyle=(n)=>{const m=matInfo(n);return `--b:${m.b};--i:${m.i}`};
 const matBadge=(n)=>el('span',{class:'mb',style:matStyle(n),'aria-hidden':'true'});
 // la materia dentro un rettangolo del suo colore
@@ -962,10 +974,33 @@ function colOrario(g){
   const ev=g.eventi.map(e=>el('div',{class:'ev',title:e.certezza==='media'?'Da verificare sulla circolare':null},e.ora?[el('b',{},e.ora),' · ']:null,e.titolo));
   return el('section',{class:'col'+(n===0?' today':'')+(prossimo?' prossimo':''),'data-giorno':g.data},testa,el('div',{class:'colbody'},
     ev,
-    g.ore.map(o=>el('div',{class:'ora-row'+(o.verifica?' verifica':''),style:matStyle(o.nome)},el('div',{class:'ora-n'},o.ora),el('div',{class:'ora-nome'},o.nome),o.verifica?el('span',{class:'vbadge'},'Verifica'):null)),
+    g.ore.map(o=>rigaOra(o,true)),
     g.verifiche.filter(v=>!v.trovata).map(v=>el('div',{class:'ev',style:'border-left-color:var(--verifica);background:var(--verifica-soft)'},el('b',{style:'color:var(--verifica)'},'Verifica'),(x=>x&&!/^verifica\.?$/i.test(x.trim())?' · '+x:'')(v.materia||v.titolo)))));
 }
 let MOD_ORARIO=false,BOZZA=null;
+// il docente scritto dallo studente (anche vuoto, per non mostrarlo), altrimenti quello con piu' lezioni su DidUP
+function docenteDi(n){
+  const mio=MIE_MATERIE[chiaveMat(n)]?.docente;if(mio!==undefined)return mio;
+  const d=OM?.docenti??{},k=Object.keys(d).find(x=>chiaveMat(x)===chiaveMat(n));return k?d[k][0]??'':'';
+}
+const rigaOra=(o,conDocente)=>{const prof=conDocente?docenteDi(o.nome):'';return el('div',{class:'ora-row'+(o.verifica?' verifica':''),style:matStyle(o.nome)},el('div',{class:'ora-n'},o.ora),el('div',{class:'ora-nome'},o.nome,prof?el('div',{class:'ora-prof'},prof):null),o.verifica?el('span',{class:'vbadge'},'Verifica'):null)};
+function salvaMateria(n,campo,valore){
+  const k=chiaveMat(n);MIE_MATERIE[k]={...MIE_MATERIE[k],[campo]:valore};
+  try{localStorage.setItem('cm-materie',JSON.stringify(MIE_MATERIE))}catch{toast('Non riesco a salvare su questo dispositivo')}
+}
+function apriMaterie(){
+  const d=el('dialog',{class:'chiedi nuova'});
+  const tutti=[...new Set(Object.values(OM?.docenti??{}).flat())].sort((a,b)=>a.localeCompare(b,'it'));
+  const righe=()=>(OM?.materie??[]).map(n=>el('div',{class:'mat-riga'},
+    el('input',{type:'color',value:matInfo(n).b,'aria-label':'Colore di '+n,oninput:e=>salvaMateria(n,'colore',e.target.value)}),
+    el('div',{class:'mat-campi'},el('b',{},n),el('input',{type:'text',value:docenteDi(n),list:'cm-docenti',placeholder:'Docente','aria-label':'Docente di '+n,autocomplete:'off',onchange:e=>salvaMateria(n,'docente',e.target.value.trim())}))));
+  const lista=el('div',{},righe());
+  d.append(el('b',{},'Colori e docenti'),el('div',{class:'meta'},'Tocca il quadrato per cambiare colore. Il docente arriva da DidUP: puoi correggerlo o cancellarlo.'),lista,
+    el('datalist',{id:'cm-docenti'},tutti.map(x=>el('option',{value:x}))),
+    el('div',{class:'sact'},el('button',{class:'btn primary',type:'button',onclick:()=>d.close()},'Fatto'),
+      el('button',{class:'btn',type:'button',onclick:()=>{for(const k of Object.keys(MIE_MATERIE))delete MIE_MATERIE[k].colore;try{localStorage.setItem('cm-materie',JSON.stringify(MIE_MATERIE))}catch{}lista.replaceChildren(...righe())}},'Colori originali')));
+  d.addEventListener('close',()=>{d.remove();render()});document.body.append(d);d.showModal();
+}
 const GIORNI_SETT=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 function editorOrario(){
   if(!OM||!OM.materie.length)return el('div',{class:'empty'},'Prima scarica i dati da DidUP (“Aggiorna da DidUP”): mi servono le tue materie per costruire l’orario.');
@@ -979,7 +1014,7 @@ function editorOrario(){
     const giorni={};for(const g of Object.keys(BOZZA)){const ore=BOZZA[g];if(ore.some(m=>!m)){toast(`${GIORNI_SETT[g-1]}: scegli la materia di ogni ora (o togli le ore in più)`);return}if(ore.length)giorni[g]=ore}
     try{await api('/api/orario',{method:'POST',body:JSON.stringify({giorni})});BOZZA=null;MOD_ORARIO=false;toast('Orario salvato');await load()}catch(e){toast(e.message)}
   };
-  return el('div',{id:'edorario'},el('p',{class:'meta'},'Per ogni giorno aggiungi le ore e scegli la materia (le materie sono quelle di DidUP). Lascia vuoti i giorni senza lezione.'),el('div',{class:'edgrid'},[1,2,3,4,5,6].map(col)),el('div',{class:'sact'},el('button',{class:'btn primary',type:'button',onclick:salva},'Salva l’orario'),OR?.configurato?el('button',{class:'btn',type:'button',onclick:()=>{BOZZA=null;MOD_ORARIO=false;render()}},'Annulla'):null));
+  return el('div',{id:'edorario'},el('p',{class:'meta'},'Per ogni giorno aggiungi le ore e scegli la materia (le materie sono quelle di DidUP). Lascia vuoti i giorni senza lezione.'),el('div',{class:'edgrid'},[1,2,3,4,5,6].map(col)),el('div',{class:'sact'},el('button',{class:'btn primary',type:'button',onclick:salva},'Salva l’orario'),el('button',{class:'btn',type:'button',onclick:apriMaterie},'Colori e docenti'),OR?.configurato?el('button',{class:'btn',type:'button',onclick:()=>{BOZZA=null;MOD_ORARIO=false;render()}},'Annulla'):null));
 }
 /* con il mouse le colonne si scorrono anche cliccando e trascinando (il tocco e il trackpad scorrono gia' da soli).
    Pulsanti, caselle e testo dei compiti restano cliccabili e selezionabili. */
@@ -1013,7 +1048,7 @@ function orari(){
   if(!OR.configurato||MOD_ORARIO)return el('div',{},el('h2',{},'Il tuo orario settimanale'),editorOrario());
   const prossimo=OR.giorni.find(x=>x.data>D.oggi)?.data;
   return el('div',{class:'fillwrap'},
-    el('div',{class:'tools'},el('button',{class:'btn',type:'button',onclick:()=>{MOD_ORARIO=true;BOZZA=null;render()}},'Modifica orario'),el('div',{class:'sp'}),
+    el('div',{class:'tools',style:'flex-wrap:wrap'},el('button',{class:'btn',type:'button',onclick:()=>{MOD_ORARIO=true;BOZZA=null;render()}},'Modifica orario'),el('button',{class:'btn',type:'button',onclick:apriMaterie},'Colori e docenti'),el('div',{class:'sp'}),
       el('button',{class:'btn',type:'button',onclick:()=>vaiOggi(true)},'Oggi'),
       prossimo?el('button',{class:'btn primary',type:'button',onclick:()=>vaiGiorno(prossimo,true)},nomeProssimo(prossimo)):null),
     trascinabile(el('div',{class:'board orario',id:'board',tabindex:0,role:'region','aria-label':'Orario, scorri in orizzontale'},OR.giorni.map(colOrario))));
@@ -1252,7 +1287,7 @@ function cardMaterie(){
   const n=daysTo(g.data),quando=n===1?'domani':fmtDay(g.data,n<=2?{weekday:'long'}:{weekday:'long',day:'numeric',month:'long'});
   return el('section',{class:'card'},intestazione('orari','Materie per '+quando,'Orari →',()=>go('orari')),
     g.eventi.map(e=>el('div',{class:'ev',style:'margin-bottom:6px'},[e.ora,e.titolo].filter(Boolean).join(' · '))),
-    g.ore.length?el('div',{class:'materie'},g.ore.map(o=>el('div',{class:'ora-row'+(o.verifica?' verifica':''),style:matStyle(o.nome)},el('div',{class:'ora-n'},o.ora),el('div',{class:'ora-nome'},o.nome),o.verifica?el('span',{class:'vbadge'},'Verifica'):null))):empty('Nessuna lezione in orario.'));
+    g.ore.length?el('div',{class:'materie'},g.ore.map(o=>rigaOra(o,false))):empty('Nessuna lezione in orario.'));
 }
 function home(){
   const ver=vociDa('verifica').filter(v=>v.data>=giornoPredefinito());
@@ -1490,14 +1525,15 @@ function renderMain(){
   const m=$('#main');
   if(MOSTRA_SETUP){fermaFesta();m.className='';renderSetup();return}
   if(SECTION!=='home')fermaFesta();   // gli easter egg vivono solo nella Home
-  m.className=(SECTION==='diario'||SECTION==='orari')?'fill':'';
+  m.className=(SECTION==='diario'||(SECTION==='orari'&&OR?.configurato&&!MOD_ORARIO))?'fill':'';
   if(!D){m.replaceChildren(el('div',{class:'empty'},el('span',{class:'spin'}),'Carico i dati…'));return}
   const age=D.aggiornato_al?(Date.now()-Date.parse(D.aggiornato_al))/36e5:null;
   const top=el('div',{class:'top'},el('div',{},el('h1',{},SECTION==='home'?saluto()+(D.studente?.nome?', '+D.studente.nome:''):TITLES[SECTION]),el('div',{class:'sub'},SUB[SECTION]()),SECTION==='home'?extraHome():null),
     el('div',{class:'actions'},
       el('span',{class:'stamp'+(age===null||age>12?' vecchio':''),title:D.aggiornato_al?'Ultimo aggiornamento: '+new Date(D.aggiornato_al).toLocaleString('it-IT'):null},'Aggiornato '+ago(D.aggiornato_al)),
       el('button',{class:'btn',id:'sync',onclick:doSync,disabled:syncing,title:'Scarica le novità da DidUP'},syncing?el('span',{class:'spin',style:'margin:0'}):svg(ICON.sync),el('span',{class:'lbl'},syncing?'Aggiorno…':'Aggiorna')),
-      IA_ON?el('button',{class:'btn',id:'claudebtn','aria-pressed':String(CHAT),onclick:()=>mostraChat(!CHAT),title:WEB?'Chiedi all’assistente':'Chiedi a Claude (⌘J)'},el('span',{},WEB?'Assistente':'Chiedi a Claude')):null));
+      IA_ON?el('button',{class:'btn',id:'claudebtn','aria-pressed':String(CHAT),onclick:()=>mostraChat(!CHAT),title:WEB?'Chiedi all’assistente':'Chiedi a Claude (⌘J)'},el('span',{},WEB?'Assistente':'Chiedi a Claude')):null,
+      el('button',{class:'btn solo-tel',type:'button',onclick:apriSetup,title:'Configurazione','aria-label':'Configurazione'},svg(ICON.cfg))));
   const parts=[top];
   if(banner)parts.push(banner);
   else if(D.sessione?.esito==='scaduta')parts.push(loginBanner());
@@ -1891,7 +1927,7 @@ function schedaCollega(S,sb,scade,btn){
     el('details',{class:'meta'},el('summary',{},'Rifai il segnalibro'),...passiSegnalibro(sb)),
   ]:[
     el('div',{class:'meta'},'DidUP non può rimandarti qui da solo: lo fa un segnalibro. Lo crei una volta sola.'),
-    navigator.standalone&&el('div',{class:'meta bad'},'Stai usando l’app dalla schermata Home, che non ha i segnalibri: per ora fai il collegamento in Safari.'),
+    navigator.standalone&&el('div',{class:'meta bad'},'Stai usando ClassMate a schermo intero, dove i segnalibri non ci sono. Elimina l’icona, poi da Safari rifalla con Condividi › “Aggiungi alla schermata Home” spegnendo “Apri come app web”.'),
     sotto('A. Crea il segnalibro “ClassMate”',...passiSegnalibro(sb)),
     sotto('B. Apri DidUP ed entra',el('div',{class:'meta'},'Con SPID, CIE o credenziali Argo (spunta “Ricordami”).'+(DISPOSITIVO==='pc'?'':' Si apre in questa stessa scheda.')),el('div',{class:'sact'},btn('Apri DidUP',accediWeb,true))),
     sotto('C. Usa il segnalibro',el('div',{class:'meta'},'Quando vedi la tua pagina di DidUP, '+G.usa+'. Torni qui e i dati si scaricano da soli.')),
@@ -1960,7 +1996,7 @@ function renderSetupWeb(){
     passo(3,'Orario settimanale',S.orario?.impostato,S.orario?.impostato?'Impostato: lo trovi in “Orari”.':'Serve per la pagina Orari (dopo aver scaricato i dati).',
       !S.orario?.impostato&&btn('Imposta l’orario',()=>{MOSTRA_SETUP=false;go('orari');load()},false,!S.didup.collegato)),
     schedaIa(S,btn),
-    passo(5,'Installa come app (facoltativo)',matchMedia('(display-mode: standalone)').matches,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home”. Android: menu ⋮ › “Installa app”. Si apre a schermo intero e funziona anche senza rete con i dati salvati. Su iPhone l’app installata non ha i segnalibri e non condivide i dati con Safari: per ora lì non si può collegare DidUP.'),
+    passo(5,'Icona sulla schermata Home (facoltativo)',false,'iPhone: in Safari tocca Condividi › “Aggiungi alla schermata Home” e spegni “Apri come app web” (da iOS 26). L’icona apre ClassMate in Safari, con il segnalibro e gli stessi dati. Android: menu ⋮ › “Aggiungi alla schermata Home” e scegli la scorciatoia, non l’installazione. A schermo intero il segnalibro non si può usare.'),
     cardAspetto(),
     el('div',{class:'card'},el('b',{},'I tuoi dati'),el('div',{class:'meta'},'Archivio salvato solo in questo browser. Puoi scaricarne una copia o cancellare tutto (archivio, accesso, chiave IA).'),
       el('div',{class:'sact'},btn('Scarica una copia',()=>CMWeb.scaricaArchivio()),btn('Esci e cancella tutto',async()=>{if(!confirm('Cancello tutti i dati di ClassMate da questo dispositivo?'))return;await CMWeb.cancellaTutto();location.reload()}))),

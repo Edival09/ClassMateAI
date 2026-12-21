@@ -14,6 +14,17 @@ export function materieDisponibili(db) {
   return [...new Set(nomi)].sort((a, b) => a.localeCompare(b, 'it'));
 }
 
+/** Per ogni materia (nome breve) i docenti che DidUP riporta nelle lezioni, da quello con piu' lezioni. */
+export function docentiPerMateria(db) {
+  const conta = new Map();
+  for (const r of db.prepare('SELECT materia, docente, COUNT(*) AS n FROM v_lezioni GROUP BY materia, docente').all()) {
+    if (!r.materia || !r.docente) continue;
+    const m = nomeBreve(r.materia), d = conta.get(m) ?? new Map();
+    conta.set(m, d.set(r.docente, (d.get(r.docente) ?? 0) + r.n));
+  }
+  return Object.fromEntries([...conta].map(([m, d]) => [m, [...d].sort((a, b) => b[1] - a[1]).map(([nome]) => nome)]));
+}
+
 export function salvaOrario(db, giorni, ammesse = materieDisponibili(db)) {
   const out = {}, materie = {};
   for (let g = 1; g <= 6; g++) {
