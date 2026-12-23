@@ -67,3 +67,4 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - 21/12: su telefono "Apri DidUP" usa la stessa scheda; avviso per l'app dalla schermata Home.
 - 21/12: corretto il pulsante dell'orario coperto dalla barra; colori e docenti; icona sulla Home che apre Safari.
 - 23/12: orario ricavato dal registro e da una foto; istruzioni del segnalibro per ogni browser.
+- 23/12: easter egg (neve, petali, bolle) corretti sul telefono e rimpiccioliti; provati su iPhone simulato.

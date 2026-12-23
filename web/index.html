@@ -528,7 +528,7 @@ dialog.chiedi .sact{justify-content:flex-end}
 .conto svg{width:14px;height:14px;stroke-width:2}
 button.conto{font:inherit;font-weight:650;font-size:13px;border:0;cursor:pointer;transition:transform .15s var(--ease),background .15s}
 @media (hover:hover){ button.conto:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--accent) 22%,var(--accent-soft))} }
-.festa-cv{position:fixed;inset:0;width:100vw;height:100vh;z-index:70;pointer-events:none}
+.festa-cv{position:fixed;left:0;top:0;z-index:70;pointer-events:none}
 .allegati{display:flex;flex-direction:column;gap:14px}
 .item.all{align-items:center;gap:14px}
 .item.all .ico{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
@@ -1399,29 +1399,32 @@ function festa(tipo){
   const tema=document.documentElement.dataset.tema,scuro=tema==='scuro'||(tema!=='chiaro'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const cv=el('canvas',{class:'festa-cv','aria-hidden':'true'});document.body.append(cv);
   const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W,H;
-  const dim=()=>{W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};dim();addEventListener('resize',dim);
+  const dim=()=>{const nw=innerWidth,nh=innerHeight;if(nw===W&&nh===H)return;W=nw;H=nh;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)};dim();addEventListener('resize',dim);
   fermaFesta=()=>{finita=true;cv.remove();removeEventListener('resize',dim);festaInCorso=false;fermaFesta=()=>{}};
   const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,EMIT=6000,DUR=9000,FADE=1600,t0=performance.now();
+  const K=W<600?.8:1;   // sul telefono tutto un po' piu' piccolo
 
   /* ostacoli: riquadri visibili; per i titoli solo l'ingombro del testo. Un "cumulo" (mappa di altezze a passi di 4px) per ciascuno */
-  const PASSO=4,CUMULO_MAX=9;let ost=[];
+  const PASSO=4,CUMULO_MAX=tipo==='natale'?5:7;let ost=[],fondo=Infinity;
   function rettangolo(e){
     if(e.matches('h1,.sub')){const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()}
     return e.getBoundingClientRect();
   }
   function leggiOstacoli(){
     const vecchi=new Map(ost.map(o=>[o.el,o]));
+    // sul telefono la barra delle sezioni e' fissa in basso: cio' che le sta sotto non si vede
+    const nav=document.getElementById('nav'),rn=nav?.getBoundingClientRect();fondo=rn&&rn.top>H/2?rn.top:Infinity;
     ost=[...document.querySelectorAll(OSTACOLI)].map(e=>{
       const r=rettangolo(e);if(r.width<24||r.height<8||getComputedStyle(e).visibility==='hidden')return null;
       const o=vecchi.get(e)||{el:e,cum:new Float32Array(Math.ceil(r.width/PASSO)+1)};
-      o.l=r.left;o.r=r.right;o.t=r.top;o.b=r.bottom;return o;
+      o.l=r.left;o.r=r.right;o.t=r.top;o.b=r.bottom;o.nascosto=!e.closest('#nav')&&r.top>=fondo-2;return o;
     }).filter(Boolean);
   }
-  leggiOstacoli();let ultimaLettura=t0;
+  leggiOstacoli();
 
   /* disegni pronti (sprite): fiocchi a sei punte con rametti */
   const sprite=(s,f)=>{const c=document.createElement('canvas');c.width=c.height=Math.ceil(s*2*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);g.translate(s,s);f(g,s);return c};
-  const TAGLIE=[3.5,4.5,6,7.5],FIOCCHI=TAGLIE.map(s=>sprite(s,(g,s)=>{
+  const TAGLIE=[2.6,3.3,4.2,5.2].map(s=>s*K),FIOCCHI=TAGLIE.map(s=>sprite(s,(g,s)=>{
     g.strokeStyle=scuro?'rgba(255,255,255,.95)':'rgba(120,152,188,.95)';g.lineCap='round';g.lineWidth=Math.max(1,s/7);
     const L=s*.88;
     for(let k=0;k<6;k++){g.save();g.rotate(k*Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-L);
@@ -1436,15 +1439,15 @@ function festa(tipo){
     g.bezierCurveTo(r*.85,-r*.75,r*.95,r*.35,0,r);g.fill();
     g.strokeStyle='rgba(190,70,110,.28)';g.lineWidth=.8;g.beginPath();g.moveTo(0,r*.8);g.quadraticCurveTo(r*.08,0,0,-r*.6);g.stroke();
   }
-  const FIORI=[10,12].map(s=>sprite(s*1.1,(g,s)=>{const r=s/1.1;for(let k=0;k<5;k++){g.save();g.rotate(k*TAU/5);g.translate(0,-r*.55);g.scale(.62,.62);petalo(g,r,ROSA[k%2?1:3]);g.restore()}
+  const FIORI=[7.5,9].map(s=>s*K).map(s=>sprite(s*1.1,(g,s)=>{const r=s/1.1;for(let k=0;k<5;k++){g.save();g.rotate(k*TAU/5);g.translate(0,-r*.55);g.scale(.62,.62);petalo(g,r,ROSA[k%2?1:3]);g.restore()}
     g.fillStyle='#f6c945';for(let k=0;k<6;k++){g.beginPath();g.arc(Math.cos(k)*r*.16,Math.sin(k)*r*.16,r*.09,0,TAU);g.fill()}}));
 
   const P=[],SCOPPI=[];let ultimo=t0,accum=0;
-  const tasso={natale:Math.max(32,W*H/13000),pasqua:Math.max(16,W*H/32000),estate:Math.max(10,W*H/60000)}[tipo];
+  const tasso={natale:Math.max(18,W*H/26000),pasqua:Math.max(16,W*H/32000),estate:Math.max(10,W*H/60000)}[tipo];
   function nuova(prima){
     if(tipo==='natale'){const k=Math.random()*4|0;return{x:R(-20,W+20),y:prima?R(-H*.5,0):-14,k,s:TAGLIE[k],vy:R(85,150)+k*10,ph:R(0,TAU),sw:R(12,34),rot:R(0,TAU),vr:R(-1.2,1.2)}}
-    if(tipo==='pasqua'){const fiore=Math.random()<.14;return{x:R(-60,W),y:prima?R(-H*.4,0):-18,r:fiore?R(9,12):R(6.5,10),fiore,f:Math.random()*2|0,vy:R(75,130),vx:R(20,55),ph:R(0,TAU),rot:R(0,TAU),vr:R(-2.5,2.5),c:ROSA[Math.random()*4|0]}}
-    return{x:R(0,W),y:H+R(10,80),r:R(7,22),vy:R(90,170),ph:R(0,TAU),sw:R(8,22),hue:R(0,360)};
+    if(tipo==='pasqua'){const fiore=Math.random()<.14;return{x:R(-60,W),y:prima?R(-H*.4,0):-18,r:(fiore?R(7,9):R(5,7.5))*K,fiore,f:Math.random()*2|0,vy:R(75,130),vx:R(20,55),ph:R(0,TAU),rot:R(0,TAU),vr:R(-2.5,2.5),c:ROSA[Math.random()*4|0]}}
+    return{x:R(0,W),y:Math.min(H,fondo)+R(10,80),r:R(6,16)*K,vy:R(90,170),ph:R(0,TAU),sw:R(8,22),hue:R(0,360)};
   }
   for(let i=0;i<tasso*.5;i++)P.push(nuova(true));
 
@@ -1457,17 +1460,17 @@ function festa(tipo){
   }
   function cadiSu(x,yPrima,yDopo){   // primo ostacolo il cui bordo alto viene attraversato in questo fotogramma
     for(const o of ost){if(x<o.l+3||x>o.r-3)continue;const top=o.t-o.cum[Math.max(0,Math.min(o.cum.length-1,Math.round((x-o.l)/PASSO)))];
-      if(yPrima<=top&&yDopo>=top&&o.t>-20&&o.t<H)return o}
+      if(yPrima<=top&&yDopo>=top&&o.t>-20&&o.t<H&&!o.nascosto)return o}
     return null;
   }
   function salendoSotto(x,yPrima,yDopo,r){
-    for(const o of ost){if(x<o.l+r*.5||x>o.r-r*.5)continue;if(yPrima-r>=o.b&&yDopo-r<=o.b&&o.b>0&&o.b<H+40)return o}
+    for(const o of ost){if(x<o.l+r*.5||x>o.r-r*.5)continue;if(yPrima-r>=o.b&&yDopo-r<=o.b&&o.b>0&&o.b<Math.min(H+40,fondo))return o}
     return null;
   }
 
   function passo(now){
     const dt=Math.min(.05,(now-ultimo)/1000),trascorso=now-t0,t=trascorso/1000;ultimo=now;
-    if(now-ultimaLettura>180){leggiOstacoli();ultimaLettura=now}   // segue scorrimento e ridisegni della pagina
+    leggiOstacoli();   // a ogni fotogramma: chi e' posato segue la pagina mentre scorre
     if(trascorso<EMIT){accum+=tasso*dt;while(accum>=1){P.push(nuova(false));accum--}}
     const alfa=trascorso>DUR-FADE?Math.max(0,(DUR-trascorso)/FADE):Math.min(1,trascorso/250);
     ctx.clearRect(0,0,W,H);
