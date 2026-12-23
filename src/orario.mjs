@@ -39,6 +39,41 @@ export function salvaOrario(db, giorni, ammesse = materieDisponibili(db)) {
   db.prepare("INSERT INTO meta(key,value) VALUES('orario',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({ giorni: out, materie }));
 }
 
+/**
+ * Orario ricavato dalle lezioni firmate sul registro: per ogni giorno della settimana e ogni ora vince la materia
+ * firmata piu' spesso nelle ultime settimane (supplenze e firme sbagliate perdono). Solo una proposta: lo studente
+ * la controlla e la salva dall'editor. Restituisce { giorni: {1..6: [materia|'']}, settimane } oppure null.
+ */
+export function orarioDaRegistro(db, { settimane = 8, ammesse = materieDisponibili(db) } = {}) {
+  const ultima = db.prepare('SELECT MAX(data) AS d FROM v_lezioni').get()?.d;
+  if (!ultima) return null;
+  const da = add(String(ultima).slice(0, 10), -7 * settimane);
+  const conteggi = {}, date = {};
+  for (const r of db.prepare('SELECT data, ora, materia FROM v_lezioni WHERE data >= ?').all(da)) {
+    const d = String(r.data).slice(0, 10), g = new Date(d + 'T12:00:00Z').getUTCDay(), ora = parseInt(r.ora, 10), m = nomeBreve(r.materia);
+    if (g < 1 || g > 6 || !(ora >= 1 && ora <= 12) || !ammesse.includes(m)) continue;
+    (date[g] ??= new Set()).add(d);
+    const slot = ((conteggi[g] ??= {})[ora] ??= {});
+    slot[m] = (slot[m] ?? 0) + 1;
+  }
+  const giorni = {};
+  for (const [g, ore] of Object.entries(conteggi)) {
+    const nGiorni = date[g].size;
+    if (nGiorni < 2) continue;   // un giorno visto una volta sola non basta per dire che e' il suo orario
+    const lista = [];
+    for (let ora = 1; ora <= 12; ora++) {
+      const slot = ore[ora];
+      const [m, n] = slot ? Object.entries(slot).sort((a, b) => b[1] - a[1])[0] : [null, 0];
+      const tot = slot ? Object.values(slot).reduce((a, b) => a + b, 0) : 0;
+      // la materia deve ripetersi, essere la maggioranza in quell'ora e l'ora deve esserci almeno in un giorno su tre
+      lista.push(m && n >= 2 && n / tot >= 0.5 && tot / nGiorni >= 1 / 3 ? m : '');
+    }
+    while (lista.length && !lista.at(-1)) lista.pop();
+    if (lista.some(Boolean)) giorni[g] = lista;
+  }
+  return Object.keys(giorni).length ? { giorni, settimane } : null;
+}
+
 /** Giorni dell'orario come liste di nomi, per la modifica nella pagina (le voci non riconoscibili restano vuote). */
 export function giorniModificabili(orario, ammesse) {
   const out = {};

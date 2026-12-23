@@ -4,6 +4,7 @@ import { apriArchivio, esportaArchivio, cancellaTutto } from './archivio.js';
 import { rispondi } from './server.js';
 import { ascoltaSegnalibro, apriPortale, segnalibro, quandoArrivaAccesso, accessoValido, leggiAccesso, dimenticaAccesso } from './accesso.js';
 import { FORNITORI, leggiIa, salvaIa, elencoModelli, completa, iaPronta } from './ia.js';
+import { orarioDaFoto } from './foto.js';
 
 ascoltaSegnalibro();
 const pronto = apriArchivio(new URL('sql-wasm.wasm', document.baseURI).href);
@@ -55,6 +56,7 @@ async function provaIa() {
 }
 
 window.CMWeb = {
+  orarioDaFoto,
   pronto, apriPortale, segnalibro, attendiAccesso, accessoValido, leggiAccesso, dimenticaAccesso, quandoArrivaAccesso,
   apriFile, scaricaArchivio, cancellaTutto,
   FORNITORI, leggiIa, salvaIa, elencoModelli, iaPronta, provaIa,

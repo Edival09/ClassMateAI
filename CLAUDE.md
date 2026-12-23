@@ -28,7 +28,7 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - Il token di DidUP non va stampato né salvato nel repository.
 - Solo funzioni vere e provate: se una cosa non è verificata, scrivilo.
 
-## Stato (21/12/2026)
+## Stato (23/12/2026)
 - Da computer il giro completo funziona con un accesso vero (CIE): segnalibro, scaricamento dei dati, link di un allegato.
 - Corretti il 21/12: pagine vuote dopo lo scaricamento; modello Gemini ritirato (ora `gemini-flash-lite-latest`, con
   riserve); scheda del segnalibro e scheda IA rifatte in passi. Provate con risposte finte su computer e telefono Android
@@ -42,7 +42,18 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
   nostro indirizzo nella risposta vera (provato con un token inventato), quindi il rinnovo non è leggibile. Servirebbe
   un programma esterno (app nativa o Comandi Rapidi), con un token permanente sul telefono: non fatto.
 - Dal 21/12: colori e docente per materia (salvati sul dispositivo), Configurazione raggiungibile anche dal telefono.
+- Dal 23/12, orario: senza un orario salvato l'editor parte da quello **ricavato dalle lezioni firmate** (ultime 8
+  settimane, per ogni giorno e ora vince la materia piu' frequente; `orarioDaRegistro` in `src/orario.mjs`). Sul web
+  c'e' anche "Da una foto": lettura del testo nel browser (Tesseract, file serviti dal sito in `ocr/`, nessuna immagine
+  esce dal telefono) e riconoscimento delle materie di DidUP (`src/orario-foto.mjs`). Nel dubbio lascia la casella vuota.
+  Provato con 4 orari di prova generati al computer (30/30; foto storta e sfocata 26/30, nessuna ora sbagliata):
+  **non ancora con la foto di un orario vero**; orari scritti a mano quasi certamente non funzionano.
+- Dal 23/12 le istruzioni del segnalibro cambiano col browser: Chrome/Edge/Brave/Opera su Android, Samsung Internet
+  (**non provato**), Firefox per Android (avviso: spesso non esegue i segnalibri, limite noto di Firefox), iPhone con un
+  browser diverso da Safari (rimanda a Safari). Provate solo simulando i browser.
 - Da fare: su telefono le pagine sono lunghe da scorrere (segnalato il 21/12).
+- Da fare: più/meno dei voti mostrati al contrario, note disciplinari e giustificazioni non mostrate (segnalato il 22/12;
+  le assenze sono tolte di proposito dall'archivio in `src/db.mjs`).
 - Da decidere: l'AI predefinita del web è Gemini gratuito. Dai termini di Google (letti il 21/12): servono 18 anni; nel
   SEE i dati non sono usati per migliorare i prodotti anche sul piano gratuito, ma per le app offerte a utenti del SEE
   chiedono i servizi a pagamento.
@@ -55,3 +66,4 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - 21/12: primo accesso vero da computer; corrette pagine vuote, IA (404) e passi del segnalibro.
 - 21/12: su telefono "Apri DidUP" usa la stessa scheda; avviso per l'app dalla schermata Home.
 - 21/12: corretto il pulsante dell'orario coperto dalla barra; colori e docenti; icona sulla Home che apre Safari.
+- 23/12: orario ricavato dal registro e da una foto; istruzioni del segnalibro per ogni browser.

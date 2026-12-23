@@ -977,7 +977,7 @@ function colOrario(g){
     g.ore.map(o=>rigaOra(o,true)),
     g.verifiche.filter(v=>!v.trovata).map(v=>el('div',{class:'ev',style:'border-left-color:var(--verifica);background:var(--verifica-soft)'},el('b',{style:'color:var(--verifica)'},'Verifica'),(x=>x&&!/^verifica\.?$/i.test(x.trim())?' · '+x:'')(v.materia||v.titolo)))));
 }
-let MOD_ORARIO=false,BOZZA=null;
+let MOD_ORARIO=false,BOZZA=null,ORIGINE_BOZZA=null,FOTO_IN_CORSO=null;
 // il docente scritto dallo studente (anche vuoto, per non mostrarlo), altrimenti quello con piu' lezioni su DidUP
 function docenteDi(n){
   const mio=MIE_MATERIE[chiaveMat(n)]?.docente;if(mio!==undefined)return mio;
@@ -1004,17 +1004,30 @@ function apriMaterie(){
 const GIORNI_SETT=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 function editorOrario(){
   if(!OM||!OM.materie.length)return el('div',{class:'empty'},'Prima scarica i dati da DidUP (“Aggiorna da DidUP”): mi servono le tue materie per costruire l’orario.');
-  BOZZA??=Object.fromEntries(GIORNI_SETT.map((_,i)=>[i+1,[...(OM.giorni[i+1]||[])]]));
+  const daGiorni=(gg)=>Object.fromEntries(GIORNI_SETT.map((_,i)=>[i+1,[...(gg?.[i+1]||[])]]));
+  // senza un orario salvato si parte da quello ricavato dalle lezioni firmate su DidUP
+  if(!BOZZA){const vuoto=!Object.values(OM.giorni||{}).some(o=>o.length);BOZZA=daGiorni(vuoto&&OM.proposta?OM.proposta.giorni:OM.giorni);ORIGINE_BOZZA=vuoto&&OM.proposta?'registro':null}
   const col=(g)=>el('div',{class:'card'},el('b',{},GIORNI_SETT[g-1]),...BOZZA[g].map((m,i)=>{
     const sel=el('select',{'aria-label':`${GIORNI_SETT[g-1]}, ${i+1}ª ora`,onchange:e=>{BOZZA[g][i]=e.target.value}},el('option',{value:''},'— scegli —'),...OM.materie.map(x=>el('option',{value:x,selected:x===m||null},x)));
     return el('div',{class:'ora-sel'},el('span',{class:'meta'},(i+1)+'ª'),sel)}),
     el('div',{class:'sact'},el('button',{class:'btn',type:'button',onclick:()=>{if(BOZZA[g].length<12){BOZZA[g].push('');rinfresca()}}},'+ ora'),el('button',{class:'btn',type:'button',disabled:BOZZA[g].length?null:true,onclick:()=>{BOZZA[g].pop();rinfresca()}},'− ora')));
   const rinfresca=()=>{const x=$('#edorario');if(x)x.replaceWith(editorOrario())};
+  const dalRegistro=()=>{BOZZA=daGiorni(OM.proposta.giorni);ORIGINE_BOZZA='registro';rinfresca()};
+  const foto=el('input',{type:'file',accept:'image/*',hidden:true,onchange:async(e)=>{
+    const f=e.target.files?.[0];if(!f)return;
+    FOTO_IN_CORSO='Preparo la foto…';rinfresca();
+    try{const r=await CMWeb.orarioDaFoto(f,OM.materie,OM.docenti||{},(msg)=>{FOTO_IN_CORSO=msg;const b=$('#foto-stato');if(b)b.textContent=msg});
+      FOTO_IN_CORSO=null;BOZZA=daGiorni(r.giorni);ORIGINE_BOZZA='foto';rinfresca();toast(r.riconosciute+' ore riconosciute: controlla e salva')}
+    catch(err){FOTO_IN_CORSO=null;rinfresca();toast(err.message)}}});
+  const nota=ORIGINE_BOZZA==='registro'?el('div',{class:'banner info'},`Ho compilato l’orario dalle lezioni firmate su DidUP nelle ultime ${OM.proposta?.settimane||''} settimane. Controllalo: le ore lasciate vuote non erano chiare. Poi salva.`)
+    :ORIGINE_BOZZA==='foto'?el('div',{class:'banner info'},'Ho letto l’orario dalla foto. Controlla ogni ora (le caselle vuote non le ho capite), poi salva.'):null;
   const salva=async()=>{
     const giorni={};for(const g of Object.keys(BOZZA)){const ore=BOZZA[g];if(ore.some(m=>!m)){toast(`${GIORNI_SETT[g-1]}: scegli la materia di ogni ora (o togli le ore in più)`);return}if(ore.length)giorni[g]=ore}
     try{await api('/api/orario',{method:'POST',body:JSON.stringify({giorni})});BOZZA=null;MOD_ORARIO=false;toast('Orario salvato');await load()}catch(e){toast(e.message)}
   };
-  return el('div',{id:'edorario'},el('p',{class:'meta'},'Per ogni giorno aggiungi le ore e scegli la materia (le materie sono quelle di DidUP). Lascia vuoti i giorni senza lezione.'),el('div',{class:'edgrid'},[1,2,3,4,5,6].map(col)),el('div',{class:'sact'},el('button',{class:'btn primary',type:'button',onclick:salva},'Salva l’orario'),el('button',{class:'btn',type:'button',onclick:apriMaterie},'Colori e docenti'),OR?.configurato?el('button',{class:'btn',type:'button',onclick:()=>{BOZZA=null;MOD_ORARIO=false;render()}},'Annulla'):null));
+  return el('div',{id:'edorario'},el('p',{class:'meta'},'Per ogni giorno aggiungi le ore e scegli la materia (le materie sono quelle di DidUP). Lascia vuoti i giorni senza lezione.'),
+    FOTO_IN_CORSO?el('div',{class:'banner info'},el('span',{class:'spin'}),el('span',{id:'foto-stato'},FOTO_IN_CORSO)):nota,
+    el('div',{class:'sact'},WEB?el('button',{class:'btn',type:'button',disabled:FOTO_IN_CORSO?true:null,onclick:()=>foto.click()},'📷 Da una foto'):null,OM.proposta?el('button',{class:'btn',type:'button',onclick:dalRegistro},'Ricava dal registro'):null,foto),el('div',{class:'edgrid'},[1,2,3,4,5,6].map(col)),el('div',{class:'sact'},el('button',{class:'btn primary',type:'button',onclick:salva},'Salva l’orario'),el('button',{class:'btn',type:'button',onclick:apriMaterie},'Colori e docenti'),OR?.configurato?el('button',{class:'btn',type:'button',onclick:()=>{BOZZA=null;MOD_ORARIO=false;render()}},'Annulla'):null));
 }
 /* con il mouse le colonne si scorrono anche cliccando e trascinando (il tocco e il trackpad scorrono gia' da soli).
    Pulsanti, caselle e testo dei compiti restano cliccabili e selezionabili. */
@@ -1906,20 +1919,27 @@ async function accediWeb(){
 }
 const IA_UI={dettagli:false,cambiaChiave:false,esito:null};
 const DISPOSITIVO=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/Android/.test(navigator.userAgent)?'android':'pc';
+// Istruzioni per il browser in uso: i passi per salvare e usare un segnalibro cambiano da browser a browser.
+const UA=navigator.userAgent;
+const GUIDA=DISPOSITIVO==='ios'?(/CriOS|FxiOS|EdgiOS|OPiOS/.test(UA)?'ios-altro':'ios'):DISPOSITIVO==='android'?(/SamsungBrowser/.test(UA)?'samsung':/Firefox/.test(UA)?'firefox':'android'):'pc';
+const A_SCHERMO_INTERO=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 const SEGNALIBRO={
+  'ios-altro':{nome:'iPhone con Chrome, Firefox o Edge',avviso:'Su iPhone il segnalibro è provato solo in Safari: apri questo indirizzo in Safari e collega DidUP da lì (i dati restano nel browser in cui lo fai).',crea:['Apri questa pagina in Safari e segui i passi per iPhone.'],usa:'apri i Segnalibri e tocca “ClassMate”'},
   ios:{nome:'iPhone e iPad (Safari)',crea:['Tocca “Copia il codice” qui sotto.','Tocca Condividi › “Aggiungi segnalibro” e salvalo col nome ClassMate.','Apri i Segnalibri › Modifica › ClassMate: cancella l’indirizzo, incolla il codice e salva.'],usa:'apri i Segnalibri e tocca “ClassMate”'},
-  android:{nome:'Android (Chrome)',crea:['Tocca “Copia il codice” qui sotto.','Apri il menu ⋮ e tocca ☆ per salvare questa pagina tra i preferiti.','Modifica il preferito: come nome ClassMate, come indirizzo incolla il codice.'],usa:'tocca la barra degli indirizzi, scrivi “ClassMate” e scegli il preferito (non la ricerca)'},
-  pc:{nome:'Computer',crea:['Mostra la barra dei preferiti con Ctrl+Maiusc+B (su Mac ⌘+Maiusc+B).','Trascina il pulsante “ClassMate” qui sotto dentro quella barra.'],usa:'clicca “ClassMate” nella barra dei preferiti'},
+  android:{nome:'Android (Chrome, Edge, Brave, Opera…)',crea:['Tocca “Copia il codice” qui sotto.','Apri il menu ⋮ e tocca ☆ per salvare questa pagina tra i preferiti.','Modifica il preferito: come nome ClassMate, come indirizzo incolla il codice.'],usa:'tocca la barra degli indirizzi, scrivi “ClassMate” e scegli il preferito (non la ricerca). Se non compare, aprilo dall’elenco dei Preferiti'},
+  samsung:{nome:'Samsung Internet',avviso:'Su Samsung Internet il segnalibro non è ancora stato provato: se non funziona, usa Chrome.',crea:['Tocca “Copia il codice” qui sotto.','Tocca ☆ nella barra in basso per aggiungere questa pagina ai Segnalibri.','Apri i Segnalibri, tieni premuto quello nuovo › Modifica: come nome ClassMate, come indirizzo incolla il codice.'],usa:'apri i Segnalibri e tocca “ClassMate”'},
+  firefox:{nome:'Firefox per Android',avviso:'Firefox per Android spesso non esegue i segnalibri come questo (è un limite noto di Firefox). Per collegare DidUP usa Chrome: i dati restano nel browser in cui colleghi DidUP.',crea:['Tocca “Copia il codice” qui sotto.','Aggiungi questa pagina ai segnalibri (menu ⋮ › ☆).','Modifica il segnalibro: come nome ClassMate, come indirizzo incolla il codice.'],usa:'apri i Segnalibri e tocca “ClassMate”'},
+  pc:{nome:'Computer',crea:['Mostra la barra dei preferiti: Ctrl+Maiusc+B in Chrome, Edge, Brave e Opera (su Mac ⌘+Maiusc+B, anche in Safari); in Firefox menu Visualizza › Barre degli strumenti › Barra dei segnalibri.','Trascina il pulsante “ClassMate” qui sotto dentro quella barra.'],usa:'clicca “ClassMate” nella barra dei preferiti'},
 };
 function passiSegnalibro(sb){
-  const G=SEGNALIBRO[DISPOSITIVO];
+  const G=SEGNALIBRO[GUIDA];
   const copia=el('button',{class:'btn'+(DISPOSITIVO==='pc'?'':' primary'),type:'button',onclick:()=>copiaTesto(sb,'Codice copiato: incollalo come indirizzo del segnalibro.')},'Copia il codice');
   const trascina=DISPOSITIVO==='pc'&&el('a',{class:'btn primary',href:sb,onclick:(e)=>{e.preventDefault();toast('Non cliccarlo: trascinalo nella barra dei preferiti.')},title:'Trascina nella barra dei preferiti'},'ClassMate');
-  return [el('ol',{class:'meta'},G.crea.map(t=>el('li',{},t))),el('div',{class:'sact'},...[trascina,copia].filter(Boolean)),
-    el('details',{class:'meta'},el('summary',{},'Uso un altro dispositivo'),...Object.entries(SEGNALIBRO).filter(([k])=>k!==DISPOSITIVO).map(([,g])=>el('p',{},el('b',{},g.nome+': '),g.crea.join(' ').replaceAll(' qui sotto',''))))];
+  return [G.avviso?el('div',{class:'meta bad'},G.avviso):null,el('ol',{class:'meta'},G.crea.map(t=>el('li',{},t))),GUIDA==='ios-altro'?null:el('div',{class:'sact'},...[trascina,copia].filter(Boolean)),
+    el('details',{class:'meta'},el('summary',{},'Uso un altro dispositivo o browser'),...Object.entries(SEGNALIBRO).filter(([k])=>k!==GUIDA&&k!=='ios-altro').map(([,g])=>el('p',{},el('b',{},g.nome+': '),g.crea.join(' ').replaceAll(' qui sotto',''))))];
 }
 function schedaCollega(S,sb,scade,btn){
-  const G=SEGNALIBRO[DISPOSITIVO],ok=S.didup.collegato;
+  const G=SEGNALIBRO[GUIDA],ok=S.didup.collegato;
   const sotto=(titolo,...figli)=>el('div',{class:'sotto'},el('b',{},titolo),...figli);
   const corpo=ok?[
     el('div',{class:'meta'},(S.didup.accesso?'Collegato'+(scade?', accesso valido fino alle '+scade.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'')+'.':'L’accesso è scaduto.')+' Per rinnovarlo apri DidUP, entra e '+G.usa+'.'),
@@ -1927,7 +1947,7 @@ function schedaCollega(S,sb,scade,btn){
     el('details',{class:'meta'},el('summary',{},'Rifai il segnalibro'),...passiSegnalibro(sb)),
   ]:[
     el('div',{class:'meta'},'DidUP non può rimandarti qui da solo: lo fa un segnalibro. Lo crei una volta sola.'),
-    navigator.standalone&&el('div',{class:'meta bad'},'Stai usando ClassMate a schermo intero, dove i segnalibri non ci sono. Elimina l’icona, poi da Safari rifalla con Condividi › “Aggiungi alla schermata Home” spegnendo “Apri come app web”.'),
+    A_SCHERMO_INTERO&&el('div',{class:'meta bad'},DISPOSITIVO==='ios'?'Stai usando ClassMate a schermo intero, dove i segnalibri non ci sono. Elimina l’icona, poi da Safari rifalla con Condividi › “Aggiungi alla schermata Home” spegnendo “Apri come app web”.':'Stai usando ClassMate come app installata, dove i segnalibri non ci sono. Aprilo nel browser per collegare DidUP; come icona sulla schermata Home scegli la scorciatoia (“Aggiungi alla schermata Home” › Crea scorciatoia), non l’installazione.'),
     sotto('A. Crea il segnalibro “ClassMate”',...passiSegnalibro(sb)),
     sotto('B. Apri DidUP ed entra',el('div',{class:'meta'},'Con SPID, CIE o credenziali Argo (spunta “Ricordami”).'+(DISPOSITIVO==='pc'?'':' Si apre in questa stessa scheda.')),el('div',{class:'sact'},btn('Apri DidUP',accediWeb,true))),
     sotto('C. Usa il segnalibro',el('div',{class:'meta'},'Quando vedi la tua pagina di DidUP, '+G.usa+'. Torni qui e i dati si scaricano da soli.')),

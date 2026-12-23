@@ -44,6 +44,12 @@ await esbuild.build({
 
 fs.copyFileSync(path.join(path.dirname(require.resolve('sql.js')), 'sql-wasm.wasm'), path.join(DIST, 'sql-wasm.wasm'));
 for (const f of fs.readdirSync(path.join(QUI, 'static'))) fs.copyFileSync(path.join(QUI, 'static', f), path.join(DIST, f));
+// lettore di testo per l'orario da foto: si scarica solo quando serve (non va nella cache dell'app)
+fs.mkdirSync(path.join(DIST, 'ocr'), { recursive: true });
+const tjs = path.dirname(require.resolve('tesseract.js/package.json')), core = path.dirname(require.resolve('tesseract.js-core/package.json'));
+for (const f of ['tesseract.min.js', 'worker.min.js']) fs.copyFileSync(path.join(tjs, 'dist', f), path.join(DIST, 'ocr', f));
+for (const f of ['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js']) fs.copyFileSync(path.join(core, f), path.join(DIST, 'ocr', f));
+fs.copyFileSync(path.join(path.dirname(require.resolve('@tesseract.js-data/ita/package.json')), '4.0.0_best_int/ita.traineddata.gz'), path.join(DIST, 'ocr', 'ita.traineddata.gz'));
 
 // la pagina: identica a quella del Mac, piu' il codice della web app e i dati per "aggiungi alla schermata Home"
 let html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
@@ -57,7 +63,7 @@ html = html.replace("const TOKEN='__TOKEN__';", "const TOKEN='web';").replace('<
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 
 // service worker: versione legata al contenuto, cosi' ogni pubblicazione aggiorna la cache
-const file = fs.readdirSync(DIST).filter((f) => !f.endsWith('.map'));
+const file = fs.readdirSync(DIST).filter((f) => !f.endsWith('.map') && fs.statSync(path.join(DIST, f)).isFile());
 const versione = (await import('node:crypto')).createHash('sha1').update(file.map((f) => fs.readFileSync(path.join(DIST, f))).join('')).digest('hex').slice(0, 12);
 fs.writeFileSync(path.join(DIST, 'sw.js'), fs.readFileSync(path.join(QUI, 'src/sw.js'), 'utf8').replace('__VERSIONE__', versione).replace('__FILE__', JSON.stringify(['./', ...file])));
 console.log(`web app pronta in ${path.relative(process.cwd(), DIST)} (versione ${versione})`);

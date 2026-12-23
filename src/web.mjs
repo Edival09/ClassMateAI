@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.mjs';
 import { oggi, ASSISTENTE_DIR, DATA_DIR, ensureDataDir } from './config.mjs';
 import { buildDiario } from './diario.mjs';
-import { buildOrario, leggiOrario, salvaOrario, materieDisponibili, giorniModificabili, docentiPerMateria } from './orario.mjs';
+import { buildOrario, leggiOrario, salvaOrario, materieDisponibili, giorniModificabili, docentiPerMateria, orarioDaRegistro } from './orario.mjs';
 import { leggiStudente } from './studente.mjs';
 import { leggiSessione, rinnova } from './sessione.mjs';
 import { aggiornaRinnovoInBackground } from './setup.mjs';
@@ -81,7 +81,7 @@ function dati() {
       },
       diario,
       orario: buildOrario({ oggi: T, diario, orario: leggiOrario(db), classe: leggiStudente(db)?.classe }),
-      orario_modifica: (() => { const ammesse = materieDisponibili(db); return { materie: ammesse, giorni: giorniModificabili(leggiOrario(db), ammesse), docenti: docentiPerMateria(db) }; })(),
+      orario_modifica: (() => { const ammesse = materieDisponibili(db); return { materie: ammesse, giorni: giorniModificabili(leggiOrario(db), ammesse), docenti: docentiPerMateria(db), proposta: orarioDaRegistro(db, { ammesse }) }; })(),
       allegati: allegatiDocenti(db),
       appunti: db.prepare("SELECT value FROM meta WHERE key='appunti'").get()?.value ?? '',
       funzioni: { trascrizione: trascrizioneDisponibile() },
