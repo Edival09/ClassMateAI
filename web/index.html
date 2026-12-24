@@ -231,6 +231,10 @@ h1{font:760 clamp(26px,2.6vw,34px)/1.1 var(--font-d);margin:0;letter-spacing:-.0
 .chipsbar button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-size:13.5px;font-weight:620;box-shadow:var(--shadow)}
 .chipsbar button{--fc:var(--accent);--fs:var(--accent-soft);transition:background .15s,color .15s,border-color .15s}
 .chipsbar button:hover{border-color:var(--line2)}
+.voti-barra{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.voti-data>.meta+.item{border-top:0}
+.voti-data .top2{display:flex;justify-content:space-between;align-items:center;gap:2px 10px;flex-wrap:wrap}
+.voti-data .top2 .meta{white-space:nowrap}
 .chipsbar button[aria-pressed=true]{background:var(--fs);color:var(--fc);border-color:color-mix(in srgb,var(--fc) 50%,transparent);box-shadow:none}
 .chipsbar button[data-f=verifiche]{--fc:var(--verifica);--fs:var(--verifica-soft)}
 .chipsbar button[data-f=compiti]{--fc:var(--compito);--fs:var(--compito-soft)}
@@ -1255,11 +1259,26 @@ function home(){
   const colonne=[[focusMedia(),cardVoti(),cardNovita()],[focusVerifica(ver),focusCompiti(),cardMaterie()],[cardCircolari(),cardCitazione(),cardPomodoro()]];
   return el('div',{class:'home'},colonne.map((c,k)=>el('div',{class:'stack'},c.filter(Boolean).map((x,i)=>{x.style.setProperty('--i',k+i*2);return x}))));
 }
+/* ---- Valutazioni: per materia (con le medie) oppure elenco per data, dalle piu' recenti o dalle piu' vecchie ---- */
+const leggiScelta=(k,ok,def)=>{try{const v=localStorage.getItem(k);return ok.includes(v)?v:def}catch{return def}};
+let VOTI_VISTA=leggiScelta('cm-voti-vista',['materia','data'],'materia'),VOTI_ORDINE=leggiScelta('cm-voti-ordine',['recenti','vecchie'],'recenti');
+const impostaVoti=(chiave,valore)=>{if(chiave==='cm-voti-vista')VOTI_VISTA=valore;else VOTI_ORDINE=valore;try{localStorage.setItem(chiave,valore)}catch{}render()};
+const gruppoScelte=(nome,chiave,attuale,voci)=>el('div',{class:'chipsbar',role:'group','aria-label':nome},voci.map(([id,etichetta])=>el('button',{type:'button','aria-pressed':String(attuale===id),onclick:()=>impostaVoti(chiave,id)},etichetta)));
+const barraVoti=()=>el('div',{class:'voti-barra'},
+  gruppoScelte('Come vedere le valutazioni','cm-voti-vista',VOTI_VISTA,[['materia','Per materia'],['data','Per data']]),
+  VOTI_VISTA==='data'?gruppoScelte('Ordine','cm-voti-ordine',VOTI_ORDINE,[['recenti','Dalle più recenti'],['vecchie','Dalle più vecchie']]):null);
+const vData=(v)=>el('div',{class:'item'},cerchio(valoreVoto(v),'',testoVoto(v)),el('div',{class:'body'},
+  el('div',{class:'top2'},el('span',{class:'title'},matPill(v.materia,bel(v.materia))),el('span',{class:'meta'},fmtDay(v.data,{weekday:'short',day:'numeric',month:'long'}))),
+  v.prova?el('div',{class:'text clamp2'},v.prova):null,el('div',{class:'meta'},[v.docente,v.commento].filter(Boolean).join(' · '))));
+function elencoPerData(){
+  const l=[...D.voti].sort((a,b)=>a.data.localeCompare(b.data));if(VOTI_ORDINE==='recenti')l.reverse();
+  return l.length?el('div',{class:'voti-data'},el('div',{class:'meta',style:'margin-bottom:4px'},`${l.length} ${l.length===1?'valutazione':'valutazioni'}`),l.map(vData)):vuoto('grafico','Nessuna valutazione');
+}
 function voti(){
   const m=D.media_generale;
   return el('section',{class:'card'},
     el('div',{class:'voti-head',style:'margin-bottom:18px'},cerchio(m,'l'),el('div',{},el('div',{class:'title',style:'font-size:17px'},'Media generale'),el('div',{class:'meta'},'Calcolata da Argo, con i suoi pesi')),andamento(D.voti).length>1?el('div',{class:'spark-box grande'},el('span',{class:'meta'},'Andamento della media (media semplice di tutte le valutazioni)'),spark(andamento(D.voti),{assi:true,H:200})):null),
-    intestazione('medie','Per materia'),D.voti.length||D.medie.length?tendine():vuoto('grafico','Nessuna valutazione'));
+    barraVoti(),VOTI_VISTA==='data'?elencoPerData():D.voti.length||D.medie.length?tendine():vuoto('grafico','Nessuna valutazione'));
 }
 /* ---- Allegati: i file condivisi dai docenti, filtrabili per materia ---- */
 let MAT_ALL='tutte';
