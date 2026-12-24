@@ -28,7 +28,7 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - Il token di DidUP non va stampato né salvato nel repository.
 - Solo funzioni vere e provate: se una cosa non è verificata, scrivilo.
 
-## Stato (23/12/2026)
+## Stato (24/12/2026)
 - Da computer il giro completo funziona con un accesso vero (CIE): segnalibro, scaricamento dei dati, link di un allegato.
 - Corretti il 21/12: pagine vuote dopo lo scaricamento; modello Gemini ritirato (ora `gemini-flash-lite-latest`, con
   riserve); scheda del segnalibro e scheda IA rifatte in passi. Provate con risposte finte su computer e telefono Android
@@ -51,7 +51,13 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - Dal 23/12 le istruzioni del segnalibro cambiano col browser: Chrome/Edge/Brave/Opera su Android, Samsung Internet
   (**non provato**), Firefox per Android (avviso: spesso non esegue i segnalibri, limite noto di Firefox), iPhone con un
   browser diverso da Safari (rimanda a Safari). Provate solo simulando i browser.
-- Da fare: su telefono le pagine sono lunghe da scorrere (segnalato il 21/12).
+- 24/12, telefono (provato solo su telefoni simulati da 320 e 360 punti, tema chiaro e scuro, con uno script che cerca
+  testi fuori schermo, tagliati, troppo piccoli e tocchi piccoli): filtri del Diario su una riga propria (prima il "+"
+  li copriva), nomi lunghi delle materie su una riga con i puntini, nomi di file lunghi che vanno a capo (prima la
+  pagina Allegati scorreva di lato), tema "Scuro" e colori di nuovo visibili in Configurazione, grafici leggibili,
+  collegamenti "Tutte →" piu' facili da toccare, finestre (aggiungi al diario, colori e docenti) con i pulsanti in
+  fondo puliti, riquadri vuoti della Home piu' bassi. "Sistema con l'AI" non compare piu' con l'IA spenta (falliva).
+- Da fare: su telefono le pagine sono ancora lunghe da scorrere (segnalato il 21/12; la Home e' un po' piu' corta).
 - Da fare: più/meno dei voti mostrati al contrario, note disciplinari e giustificazioni non mostrate (segnalato il 22/12;
   le assenze sono tolte di proposito dall'archivio in `src/db.mjs`).
 - Da decidere: l'AI predefinita del web è Gemini gratuito. Dai termini di Google (letti il 21/12): servono 18 anni; nel
@@ -69,3 +75,4 @@ Diario scolastico personale che legge DidUP Famiglia e tiene tutto sul dispositi
 - 23/12: orario ricavato dal registro e da una foto; istruzioni del segnalibro per ogni browser.
 - 23/12: easter egg (neve, petali, bolle) corretti sul telefono e rimpiccioliti; provati su iPhone simulato.
 - 24/12: Valutazioni: vista per data (dalle più recenti o dalle più vecchie) accanto a quella per materia; la scelta si ricorda.
+- 24/12: interfaccia del telefono rivista su schermi piccoli (vedi Stato).

@@ -121,6 +121,7 @@ h1{font:760 clamp(26px,2.6vw,34px)/1.1 var(--font-d);margin:0;letter-spacing:-.0
 .edgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0}
 .ora-sel{display:flex;gap:8px;align-items:center;margin-top:8px}
 .ora-sel select{flex:1;min-width:0;padding:7px 8px;border-radius:10px;border:1px solid var(--line);color:inherit}
+.ora-sel>.meta{flex:none;width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
 .step{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
 .sbadge{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
 .sbadge.ok{background:var(--good-soft);color:var(--good)}
@@ -143,6 +144,8 @@ h1{font:760 clamp(26px,2.6vw,34px)/1.1 var(--font-d);margin:0;letter-spacing:-.0
 .card h2 .h2i svg{width:18px;height:18px;color:var(--accent)}
 .card h2 a,.link{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:620;border-radius:6px;padding:2px 4px;margin:-2px -4px}
 .card h2 a:hover,.link:hover{background:var(--accent-soft)}
+.card h2 a,.link{white-space:nowrap;flex:none}
+@media (pointer:coarse),(hover:none),(max-width:699px){.card h2 a,.link{padding:9px 8px;margin:-9px -8px}}
 .card.wide{grid-column:1/-1}
 .item{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:flex-start}
 .item:first-of-type{border-top:0;padding-top:0}
@@ -414,8 +417,21 @@ main{container:main / inline-size}
 @container main (max-width: 560px){
   .home{grid-template-columns:minmax(0,1fr)}
   .tools{flex-wrap:nowrap;gap:6px}
-  .chipsbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-  .chipsbar button{flex:none;padding:6px 12px}
+  /* diario: frecce e "Oggi" in alto, i filtri su una riga intera sotto (prima "+" copriva i filtri) */
+  .tools{flex-wrap:wrap}
+  .tools .chipsbar{order:2;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;margin:0 -14px;padding:2px 14px 4px}
+  .tools .chipsbar::-webkit-scrollbar{display:none}
+  .tools .chipsbar button{flex:none;padding:6px 12px}
+  .tools .nav2{margin-left:auto}
+  /* nomi lunghi delle materie: una riga sola con i puntini */
+  .mp{display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  .materia summary .top2{flex-direction:column;align-items:flex-start;gap:2px}
+  .materia summary .top2>*,.item .title{max-width:100%;min-width:0}
+  .materia .lista{padding-left:6px}
+  /* Home sul telefono: i riquadri vuoti ("Nessuna novita'") occupano una riga sola, cosi' si scorre meno */
+  .home .vuoto{flex-direction:row;flex-wrap:wrap;column-gap:10px;row-gap:0;padding:2px 0;text-align:left;justify-content:flex-start}
+  .home .vuoto-i{width:28px;height:28px;margin:0;stroke-width:2.4}
+  .home .vuoto .vs{flex-basis:100%;max-width:none;padding-left:38px}
   .tools .sp{display:none}
   .board.wide .colbody{grid-template-columns:1fr}
   .col{flex-basis:84%}
@@ -460,8 +476,10 @@ dialog.chiedi.nuova{width:min(760px,94vw);max-height:92vh;overflow:auto}
 dialog.chiedi.nuova:focus,dialog.chiedi.nuova:focus-visible{outline:none}
 .nuova-corpo{display:grid;grid-template-columns:1fr 300px;gap:22px;margin:14px 0}
 .nuova-corpo .nuova-campi{margin:0}
-@media (max-width:700px){.nuova-corpo{grid-template-columns:1fr}}
-dialog.chiedi.nuova .sact{position:sticky;bottom:-1px;background:var(--surface);padding:10px 0 2px}
+@media (max-width:700px){.nuova-corpo{grid-template-columns:minmax(0,1fr)}}
+/* pulsanti sempre visibili in fondo: la fascia copre tutta la larghezza e anche il margine sotto, cosi' il contenuto che scorre non si vede dietro */
+dialog.chiedi.nuova{padding-bottom:0}
+dialog.chiedi.nuova .sact{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px 18px;background:var(--surface);border-top:1px solid var(--line);z-index:1}
 .cal-scelto{color:var(--text);font-weight:700}
 .cal{background:var(--surface2);border:1px solid var(--line2);border-radius:14px;padding:10px 10px 12px}
 .cal-testa{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -469,7 +487,7 @@ dialog.chiedi.nuova .sact{position:sticky;bottom:-1px;background:var(--surface);
 .cal-nav{width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--text);font-size:22px;line-height:1;cursor:pointer}
 .cal-nav:hover:not(:disabled){background:var(--surface)}
 .cal-nav:disabled{opacity:.25;cursor:default}
-.cal-griglia{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .cal-sg{font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
 .cal-g{height:36px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .cal-g:hover:not(:disabled){background:var(--surface)}
@@ -481,7 +499,7 @@ dialog.chiedi.nuova .sact{position:sticky;bottom:-1px;background:var(--surface);
 .nuova-campi .campo{display:flex;flex-direction:column;gap:5px}
 .spunta-ai{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-weight:600;font-size:14px}
 .spunta-ai input{width:18px;height:18px;accent-color:var(--accent);margin:0}
-.nuova-campi :is(input[type=date],select,textarea){width:100%;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line2);border-radius:12px;padding:9px 12px;outline:0}
+.nuova-campi :is(input[type=date],select,textarea){box-sizing:border-box;width:100%;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line2);border-radius:12px;padding:9px 12px;outline:0}
 .nuova-campi textarea{resize:vertical;min-height:84px}
 .nuova-campi :is(input[type=date],select,textarea):focus{border-color:var(--accent)}
 dialog.chiedi.dettaglio{width:min(620px,92vw);max-height:84vh;overflow-y:auto}
@@ -516,6 +534,8 @@ dialog.chiedi .sact{justify-content:flex-end}
 .materia summary::-webkit-details-marker{display:none}
 .materia summary:hover{background:var(--surface2)}
 .materia summary .body{flex:1;min-width:0}
+.item .body{min-width:0;overflow-wrap:anywhere}
+.top2 .meta{white-space:nowrap}
 .materia summary .top2{display:flex;justify-content:space-between;gap:8px}
 .materia summary::after{content:"";flex:none;width:7px;height:7px;margin:0 4px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .25s var(--ease)}
 .materia[open] summary::after{transform:rotate(225deg)}
@@ -530,7 +550,7 @@ dialog.chiedi .sact{justify-content:flex-end}
 .media-testo .spark-box{margin-top:6px}
 .conto{display:inline-flex;gap:6px;align-items:center;background:var(--accent-soft);color:var(--accent);font-weight:650;font-size:13px;border-radius:99px;padding:3px 12px}
 .conto svg{width:14px;height:14px;stroke-width:2}
-button.conto{font:inherit;font-weight:650;font-size:13px;border:0;cursor:pointer;transition:transform .15s var(--ease),background .15s}
+button.conto{text-align:left;font:inherit;font-weight:650;font-size:13px;border:0;cursor:pointer;transition:transform .15s var(--ease),background .15s}
 @media (hover:hover){ button.conto:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--accent) 22%,var(--accent-soft))} }
 .festa-cv{position:fixed;left:0;top:0;z-index:70;pointer-events:none}
 .allegati{display:flex;flex-direction:column;gap:14px}
@@ -544,6 +564,7 @@ button.conto{font:inherit;font-weight:650;font-size:13px;border:0;cursor:pointer
 @media (max-width:699px){.foglio{height:calc(100dvh - 240px)}}
 .foglio-testo{flex:1;width:100%;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:16px/1.7 var(--font);padding:4px}
 .foglio-piede [hidden]{display:none}
+.foglio-piede:not(:has(>:not([hidden]))){display:none}
 .foglio-piede{min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .miovoce{display:flex;align-items:center;gap:10px;margin-top:6px}
 .togli{all:unset;cursor:pointer;font-size:12px;font-weight:650;color:var(--bad)}
@@ -694,6 +715,7 @@ html.mac,.mac body{background:transparent}
 .pomo h2{margin-bottom:8px}
 .pomo .pomo-reg{width:28px;height:28px;margin:-6px -6px -6px 0}
 .pomo .pomo-reg .i{width:16px;height:16px}
+@media (pointer:coarse),(hover:none),(max-width:699px){.pomo .pomo-reg{width:36px;height:36px;margin:-10px -10px -10px 0}}
 .pomo-riga{display:flex;align-items:center;gap:12px}
 .pomo-ring{position:relative;flex:none;width:58px;height:58px}
 .pomo-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -920,7 +942,7 @@ function nuovaVoce(ev){
   const cal=calendario(qui,(d)=>{giorno.value=d;scelto.textContent=dataLunga(d)});
   const mat=el('select',{'aria-label':'Materia'},el('option',{value:''},'Scegli la materia…'),...materie.map(m=>el('option',{value:m},bel(m))),el('option',{value:'altro'},'Altro'));
   const testo=el('textarea',{rows:4,'aria-label':'Argomento'});
-  const ai=el('input',{type:'checkbox',checked:true});
+  const ai=el('input',{type:'checkbox',checked:!WEB||IA_ON});
   const seg=el('div',{class:'chipsbar',role:'group','aria-label':'Tipo'});
   const disegna=()=>seg.replaceChildren(...[['compito','Compito'],['verifica','Verifica'],['promemoria','Promemoria']].map(([id,l])=>el('button',{type:'button','aria-pressed':String(tipo===id),onclick:()=>{tipo=id;disegna()}},l)));disegna();
   const salva=el('button',{class:'btn primary',type:'button',onclick:async()=>{
@@ -939,7 +961,7 @@ function nuovaVoce(ev){
   d.append(el('b',{},'Aggiungi al diario'),
     el('div',{class:'nuova-corpo'},
       el('div',{class:'nuova-campi'},campo('Tipo',seg,'div'),campo('Materia',mat),campo('Argomento',testo),
-        el('label',{class:'spunta-ai'},ai,el('span',{},'Sistema con l’AI'))),
+        !WEB||IA_ON?el('label',{class:'spunta-ai'},ai,el('span',{},'Sistema con l’AI')):null),
       el('div',{class:'campo'},el('span',{class:'meta'},'Per il giorno: ',scelto),cal)),
     el('div',{class:'sact'},el('button',{class:'btn',type:'button',onclick:()=>d.close()},'Annulla'),salva));
   const colMouse=!ev||ev.detail>0;
@@ -1089,7 +1111,7 @@ function spark(vals,{min=2,max=10,soglia=6,assi=false,fmt=num1,H:alt=170,W:larg=
   const NS='http://www.w3.org/2000/svg',svgEl=document.createElementNS(NS,'svg');
   if(assi){
     // con i numeri: asse Y (solo cifre, senza linea) e il valore scritto su ogni punto
-    const W=larg,H=alt,ML=26,MR=18,MT=20,MB=12,lo=Math.max(0,Math.min(min,Math.floor(Math.min(...vals)-1))),passo=(max-lo)>8?2:1;
+    const W=Math.min(larg,Math.max(280,innerWidth-56)),H=Math.round(alt*Math.max(.8,W/larg)),ML=26,MR=18,MT=20,MB=12,lo=Math.max(0,Math.min(min,Math.floor(Math.min(...vals)-1))),passo=(max-lo)>8?2:1;
     const x=(i)=>vals.length<2?(ML+W-MR)/2:ML+8+i*(W-ML-MR-16)/(vals.length-1),y=(v)=>MT+(max-Math.max(lo,Math.min(max,v)))/(max-lo)*(H-MT-MB);
     const pts=vals.map((v,i)=>[x(i),y(v)]),d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' '),last=pts.at(-1);
     let g='';
